@@ -1,0 +1,160 @@
+{
+  "_notes": [
+    "Household (G-group) electricity tariffs in Poland, state as of December 2026. Single source of truth for the site and the page generator.",
+    "Rates are stored exactly as the source prints them. Distributor 'vat': true means the values are gross (incl. 23% VAT); the engine converts to net.",
+    "Zone order for two-zone tariffs: [expensive (day/peak), cheap (night/off-peak)]. G13: [morning peak, afternoon peak, rest].",
+    "Since 1 Oct 2026 distributors no longer charge the subscription fee; sellers charge it from Dec 2026 ([regular, prosumer], zł/month net).",
+    "Seller prices are net WITHOUT excise (URE tariffs), unless 'exciseIncluded': true.",
+    "capacityFeeBands upTo: null means no upper limit.",
+    "UPDATE EACH YEAR in mid-December when URE approves new tariffs. See README.md."
+  ],
+  "YEAR_LABEL": "2026 (stan na grudzień 2026)",
+  "VAT": 0.23,
+  "NATIONAL": {
+    "ozePerKwh": 0.0073,
+    "cogenerationPerKwh": 0.003,
+    "excisePerKwh": 0.005,
+    "capacityFeeBands": [
+      { "upTo": 500, "fee": 4.29 },
+      { "upTo": 1200, "fee": 10.31 },
+      { "upTo": 2800, "fee": 17.18 },
+      { "upTo": null, "fee": 24.05 }
+    ]
+  },
+  "TARIFFS": {
+    "G11": { "name": "G11", "zones": ["Całodobowa"], "desc": "Jedna cena przez całą dobę." },
+    "G12": { "name": "G12", "zones": ["Dzienna", "Nocna"], "desc": "Tańsza strefa zwykle w nocy (ok. 22–6) i 2 godziny po południu (ok. 13–15). Dokładne godziny zależą od dystrybutora." },
+    "G12w": { "name": "G12w", "zones": ["Szczytowa", "Pozaszczytowa"], "desc": "Jak G12, a dodatkowo tania strefa przez całe weekendy i święta." },
+    "G12n": { "name": "G12n", "zones": ["Dzienna", "Nocna"], "desc": "PGE: tania strefa w nocy (ok. 1–5) i przez całe niedziele." },
+    "G12r": { "name": "G12r", "zones": ["Szczytowa", "Pozaszczytowa"], "desc": "Energa: dłuższa tania strefa w nocy i w części popołudnia." },
+    "G13": { "name": "G13", "zones": ["Szczyt przedpołudniowy", "Szczyt popołudniowy", "Pozostałe godziny"], "desc": "Trzy strefy: dwa szczyty w dni robocze i tania reszta doby oraz weekendy." }
+  },
+  "PROFILES": {
+    "standard": {
+      "label": "Typowy dom (praca poza domem)",
+      "split": { "G11": [1], "G12": [0.7, 0.3], "G12w": [0.55, 0.45], "G12n": [0.7, 0.3], "G12r": [0.6, 0.4], "G13": [0.25, 0.2, 0.55] }
+    },
+    "homeDay": {
+      "label": "Ktoś w domu w ciągu dnia",
+      "split": { "G11": [1], "G12": [0.78, 0.22], "G12w": [0.62, 0.38], "G12n": [0.76, 0.24], "G12r": [0.68, 0.32], "G13": [0.32, 0.2, 0.48] }
+    },
+    "heatPump": {
+      "label": "Pompa ciepła / ogrzewanie elektryczne",
+      "split": { "G11": [1], "G12": [0.55, 0.45], "G12w": [0.42, 0.58], "G12n": [0.62, 0.38], "G12r": [0.45, 0.55], "G13": [0.2, 0.15, 0.65] }
+    },
+    "evNight": {
+      "label": "Samochód elektryczny ładowany nocą",
+      "split": { "G11": [1], "G12": [0.45, 0.55], "G12w": [0.35, 0.65], "G12n": [0.5, 0.5], "G12r": [0.38, 0.62], "G13": [0.15, 0.12, 0.73] }
+    }
+  },
+  "SOLAR_ZONE_SHARE": { "G11": [1], "G12": [0.85, 0.15], "G12w": [0.65, 0.35], "G12n": [0.85, 0.15], "G12r": [0.75, 0.25], "G13": [0.55, 0.15, 0.3] },
+  "DISTRIBUTORS": {
+    "pge": {
+      "name": "PGE Dystrybucja",
+      "region": "Wschodnia i centralna Polska (m.in. Lublin, Białystok, Łódź, Rzeszów, Kielce)",
+      "defaultSeller": "pgeObrot",
+      "vat": true,
+      "source": "Taryfa PGE Dystrybucja 2026, stawki brutto od 01.02.2026 (pgedystrybucja.pl)",
+      "quality": 0.0408,
+      "tariffs": {
+        "G11": { "variable": [0.4267], "fixed1": 6.77, "fixed3": 12.28 },
+        "G12": { "variable": [0.4937, 0.0941], "fixed1": 10.46, "fixed3": 17.71 },
+        "G12w": { "variable": [0.5259, 0.1039], "fixed1": 11.25, "fixed3": 18.43 },
+        "G12n": { "variable": [0.4268, 0.0427], "fixed1": 10.46, "fixed3": 17.71 }
+      }
+    },
+    "tauron": {
+      "name": "TAURON Dystrybucja",
+      "region": "Południowa i południowo-zachodnia Polska (m.in. Kraków, Katowice, Wrocław, Opole)",
+      "defaultSeller": "tauronSprzedaz",
+      "vat": true,
+      "source": "Informacja o stawkach brutto TAURON Dystrybucja na rok 2026 (01.02–31.12.2026)",
+      "quality": 0.0408,
+      "tariffs": {
+        "G11": { "variable": [0.3031], "fixed1": 9.08, "fixed3": 13.36 },
+        "G12": { "variable": [0.3494, 0.0686], "fixed1": 9.08, "fixed3": 13.36 },
+        "G12w": { "variable": [0.4057, 0.063], "fixed1": 9.08, "fixed3": 13.36 },
+        "G13": { "variable": [0.271, 0.4795, 0.0482], "fixed1": 9.08, "fixed3": 13.36 }
+      }
+    },
+    "energa": {
+      "name": "Energa-Operator",
+      "region": "Północna i środkowa Polska (m.in. Gdańsk, Olsztyn, Toruń, Płock, Kalisz, Koszalin)",
+      "defaultSeller": "energaObrot",
+      "vat": true,
+      "source": "Informacja o stawkach brutto Energa-Operator na rok 2026 (wersja od 01.02.2026)",
+      "quality": 0.0408,
+      "tariffs": {
+        "G11": { "variable": [0.4287], "fixed1": 9.63, "fixed3": 14.48 },
+        "G12": { "variable": [0.4728, 0.1017], "fixed1": 17.65, "fixed3": 24.81 },
+        "G12w": { "variable": [0.4941, 0.1047], "fixed1": 17.65, "fixed3": 24.81 },
+        "G12r": { "variable": [0.4477, 0.1081], "fixed1": 17.65, "fixed3": 24.81 }
+      }
+    },
+    "enea": {
+      "name": "Enea Operator",
+      "region": "Zachodnia i północno-zachodnia Polska (m.in. Poznań, Szczecin, Bydgoszcz, Zielona Góra, Gorzów)",
+      "defaultSeller": "enea",
+      "vat": true,
+      "source": "Informacja o stawkach brutto Enea Operator (01.02–30.09.2026; składniki sieciowe bez zmian po przeniesieniu opłaty abonamentowej)",
+      "quality": 0.0408,
+      "tariffs": {
+        "G11": { "variable": [0.3021], "fixed1": 9.16, "fixed3": 12.8 },
+        "G12": { "variable": [0.3418, 0.1123], "fixed1": 11.8, "fixed3": 17.91 },
+        "G12w": { "variable": [0.3323, 0.1], "fixed1": 20.73, "fixed3": 32.26 }
+      }
+    },
+    "stoen": {
+      "name": "Stoen Operator",
+      "region": "Warszawa",
+      "defaultSeller": "eon",
+      "vat": false,
+      "source": "Taryfa Stoen Operator 2026, pkt 7.5 i 7.7 (stawki netto)",
+      "quality": 0.0331,
+      "tariffs": {
+        "G11": { "variable": [0.2342], "fixed1": 11.46, "fixed3": 18.53 },
+        "G12": { "variable": [0.2545, 0.0555], "fixed1": 11.46, "fixed3": 18.53 },
+        "G12w": { "variable": [0.257, 0.1079], "fixed1": 11.46, "fixed3": 18.53 }
+      }
+    }
+  },
+  "SELLERS": {
+    "pgeObrot": {
+      "name": "PGE Obrót (taryfa URE)",
+      "source": "Decyzja Prezesa URE z 17.12.2025 (Biuletyn nr 267) i z 17.11.2026 (Biuletyn nr 203)",
+      "tradeFee": 0,
+      "subscription": [4.59, 6.88],
+      "prices": { "G11": [0.4982], "G12": [0.5656, 0.3718], "G12w": [0.5821, 0.4235], "G12n": [0.5511, 0.3912] }
+    },
+    "tauronSprzedaz": {
+      "name": "TAURON Sprzedaż (taryfa URE)",
+      "source": "Decyzja Prezesa URE z 17.12.2025 (Biuletyn nr 265) i z 17.11.2026",
+      "tradeFee": 0,
+      "subscription": [4.74, 7.07],
+      "prices": { "G11": [0.497], "G12": [0.543, 0.413], "G12w": [0.622, 0.413], "G13": [0.4668, 0.778, 0.421] }
+    },
+    "energaObrot": {
+      "name": "Energa-Obrót (taryfa URE)",
+      "source": "Decyzja Prezesa URE z 17.12.2025 (Biuletyn nr 270) i z 17.11.2026",
+      "tradeFee": 0,
+      "subscription": [5.32, 7.98],
+      "prices": { "G11": [0.4968], "G12": [0.5789, 0.3753], "G12w": [0.6057, 0.394], "G12r": [0.6667, 0.3017] }
+    },
+    "enea": {
+      "name": "Enea (taryfa URE)",
+      "source": "Taryfa Enea dla grupy G od 01.01.2026 i decyzja Prezesa URE z 17.11.2026",
+      "tradeFee": 0,
+      "subscription": [5.3, 7.94],
+      "prices": { "G11": [0.498], "G12": [0.5779, 0.3369], "G12w": [0.6518, 0.3465] }
+    },
+    "eon": {
+      "name": "E.ON Polska (taryfa własna)",
+      "source": "Taryfa E.ON nie jest zatwierdzana przez URE. Cena G11 i opłata handlowa wg zestawień porównywarek; ceny G12/G12w do uzupełnienia z umowy.",
+      "incomplete": true,
+      "exciseIncluded": true,
+      "tradeFee": 13.23,
+      "subscription": [0, 0],
+      "prices": { "G11": [0.5], "G12": [0.5, 0.5], "G12w": [0.5, 0.5] }
+    }
+  }
+}

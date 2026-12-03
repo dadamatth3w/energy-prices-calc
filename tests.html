@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Calculator tests</title>
+<style>body{font:14px/1.5 monospace;padding:16px} .ok{color:green} .fail{color:#c00;font-weight:bold}</style></head>
+<body>
+<h1>Calculation tests</h1>
+<pre id="out"></pre>
+<script type="module">
+import { computeBill, defaultRates, compareTariffs, capacityFeeMonthly, availableTariffs } from "./js/calc.js";
+import { DISTRIBUTORS, SELLERS } from "./js/data/tariffs-2026.js";
+
+const out = document.getElementById("out");
+let pass = 0, fail = 0;
+function near(name, actual, expected, tol = 0.05) {
+  const ok = Math.abs(actual - expected) <= tol;
+  ok ? pass++ : fail++;
+  out.innerHTML += `<span class="${ok ? "ok" : "fail"}">${ok ? "PASS" : "FAIL"}</span> ${name}: got ${actual.toFixed(2)}, expected ${expected.toFixed(2)}\n`;
+}
+function truthy(name, cond) { cond ? pass++ : fail++; out.innerHTML += `<span class="${cond ? "ok" : "fail"}">${cond ? "PASS" : "FAIL"}</span> ${name}\n`; }
+
+// Expected values computed by hand from the tariff documents (see comments).
+const tauronG11 = defaultRates("tauron", "tauronSprzedaz", "G11");
+const base = { phases: 1, prosumer: "none", fed: 0, nmRatio: 0.8, rce: 280, rceCoef: true };
+
+// 1) Tauron G11, 2500 kWh, 1-phase, no PV.
+// energy 2500*(0.4970+0.005)=1255.00; network 2500*0.3031/1.23=616.06; quality 2500*0.0408/1.23=82.93
+// OZE 18.25; cogeneration 7.50; fixed 12*9.08/1.23=88.59; capacity 12*17.18=206.16; subscription 12*4.74=56.88
+// net 2331.37 -> gross 2867.58
+const b1 = computeBill({ ...base, drawn: [2500], rates: tauronG11 });
+near("Tauron G11 energy net", b1.detail.energy, 1255.00);
+near("Tauron G11 network variable net", b1.detail.networkVariable, 616.06);
+near("Tauron G11 total net", b1.totalNet, 2331.37, 0.1);
+near("Tauron G11 total gross", b1.toPay, 2867.58, 0.15);
+
+// 2) Same, net-metering: fed 2000 * 0.8 = 1600 offset -> 900 kWh billable, prosumer subscription 7.07
+// energy 451.80; network 221.78; quality 29.85; OZE 6.57; cog 2.70; fixed 88.59; capacity 206.16; subs 84.84 -> net 1092.29
+const b2 = computeBill({ ...base, prosumer: "netmetering", fed: 2000, drawn: [2500], rates: tauronG11 });
+near("Net-metering offset kWh", b2.offsetKwh, 1600, 0.001);
+near("Net-metering total gross", b2.toPay, 1092.29 * 1.23, 0.15);
+
+// 3) Net-billing: fed 3000 at 280 zł/MWh * 1.23 = 1033.20 deposit, offsets energy gross (1543.65)
+// gross total = (2331.37 - 56.88 + 84.84) * 1.23 = 2901.98 ; to pay = 2901.98 - 1033.20 = 1868.78
+const b3 = computeBill({ ...base, prosumer: "netbilling", fed: 3000, drawn: [2500], rates: tauronG11 });
+near("Net-billing deposit", b3.deposit, 1033.20, 0.01);
+near("Net-billing to pay", b3.toPay, 1868.78, 0.15);
+
+// 4) Deposit cannot exceed energy part
+const b4 = computeBill({ ...base, prosumer: "netbilling", fed: 20000, drawn: [2500], rates: tauronG11 });
+near("Deposit capped at energy gross", b4.depositUsed, b4.gross.energy, 0.001);
+
+// 5) Stoen rates are net in the source (no VAT conversion)
+const st = defaultRates("stoen", "eon", "G11");
+near("Stoen G11 network rate stays net", st.distVariable[0], 0.2342, 0.00001);
+truthy("E.ON price includes excise (no double excise)", Math.abs(st.energy[0] - 0.5) < 1e-9);
+
+// 6) Capacity fee bands
+truthy("Capacity fee bands", capacityFeeMonthly(400) === 4.29 && capacityFeeMonthly(500) === 4.29 && capacityFeeMonthly(1200) === 10.31 && capacityFeeMonthly(2801) === 24.05);
+
+// 7) Every distributor/seller/tariff combination produces a positive, finite bill
+for (const dso of Object.keys(DISTRIBUTORS)) {
+  const seller = DISTRIBUTORS[dso].defaultSeller;
+  for (const t of availableTariffs(dso, seller)) {
+    const r = defaultRates(dso, seller, t);
+    const drawn = r.energy.map(() => 3000 / r.energy.length);
+    const b = computeBill({ ...base, drawn, rates: r });
+    truthy(`${dso}/${t}: bill finite (${b.toPay.toFixed(0)} zł, ${b.effectivePerKwh.toFixed(3)} zł/kWh)`,
+      Number.isFinite(b.toPay) && b.effectivePerKwh > 0.8 && b.effectivePerKwh < 1.6);
+    truthy(`${dso}/${t}: zone arrays line up`, r.energy.length === r.distVariable.length);
+  }
+}
+
+// 8) Tariff comparison sorted cheapest first and includes current tariff
+const cmp = compareTariffs({ dsoKey: "tauron", sellerKey: "tauronSprzedaz", currentTariff: "G11", drawn: [2500], profileKey: "heatPump", base });
+truthy("Comparison sorted", cmp.every((r, i) => i === 0 || cmp[i - 1].toPay <= r.toPay));
+truthy("Comparison includes current", cmp.some((r) => r.isCurrent && r.tariff === "G11"));
+
+// ---------- Phase 2: hourly simulation ----------
+const { pvProfile, loadProfile, simulate, zoneOf } = await import("./js/simulate.js");
+const { analyse, cashflow } = await import("./js/economics.js");
+const sumArr = (a) => a.reduce((x, y) => x + y, 0);
+
+const load = loadProfile({ annualKwh: 4000, profile: "standard" });
+const pv = pvProfile({ kwp: 5, yieldPerKwp: 1000, orientation: "south" });
+near("8760 hours", load.length, 8760, 0);
+near("Load sums to annual kWh", sumArr(load), 4000, 0.01);
+near("PV sums to kWp × yield", sumArr(pv), 5000, 0.01);
+truthy("No PV at night (01:00 every day)", Array.from({ length: 365 }, (_, d) => pv[d * 24 + 1]).every((v) => v === 0));
+const pvMonthsJunDec = [sumArr(pv.slice(151 * 24, 181 * 24)), sumArr(pv.slice(334 * 24))];
+truthy("June produces far more than December", pvMonthsJunDec[0] > 4 * pvMonthsJunDec[1]);
+
+const s0 = simulate(load, pv, { capacity: 0, efficiency: 0.9 });
+near("Energy balance without battery: pv + import = load + export", s0.pvTotal + s0.imported, s0.loadTotal + s0.exported, 0.01);
+const s10 = simulate(load, pv, { capacity: 10, efficiency: 0.9 });
+near("Energy balance with battery: pv + import = load + export + net battery charge", s10.pvTotal + s10.imported,
+  s10.loadTotal + s10.exported + (s10.toBattery - s10.fromBattery), 0.5);
+truthy("Battery raises self-consumption", s10.selfConsumptionRate > s0.selfConsumptionRate + 0.1);
+truthy("Battery lowers grid import", s10.imported < s0.imported);
+truthy("Round-trip losses about 10% of throughput", Math.abs(s10.fromBattery / s10.toBattery - 0.9) < 0.03);
+near("Import split by zones sums to import (G13)", sumArr(s10.importByZone.G13), s10.imported, 0.01);
+truthy("Zone hours: G12 cheap at 23:00 and 13:00, expensive at 18:00",
+  zoneOf("G12", { h: 23 }) === 1 && zoneOf("G12", { h: 13 }) === 1 && zoneOf("G12", { h: 18 }) === 0);
+truthy("Zone hours: G12w weekend noon is cheap", zoneOf("G12w", { h: 12, weekend: true }) === 1);
+
+// Cash flow: 10 000 zł investment, 1 000 zł/yr flat saving → payback exactly 10 years
+const cf = cashflow(10000, 1000, { priceGrowth: 0, degradation: 0, horizon: 25 });
+near("Flat payback = 10 years", cf.payback, 10, 0.001);
+near("Flat 25-year total = 15 000 zł", cf.total, 15000, 0.001);
+// Saving drops from 1000 to 600 after year 15 → total = 15*1000 + 10*600 - 10000 = 11 000
+const cf2 = cashflow(10000, (y) => (y <= 15 ? 1000 : 600), { priceGrowth: 0, degradation: 0, horizon: 25 });
+near("Battery end-of-life cash flow total", cf2.total, 11000, 0.001);
+
+const an = analyse({ annualKwh: 4000, profile: "standard", kwp: 4.5, orientation: "south", battery: 10,
+  dsoKey: "tauron", sellerKey: "tauronSprzedaz", tariff: "G11", phases: 3, rce: 280, rceCoef: true, subsidy: 0 });
+truthy(`Analysis: PV saves money (${an.pvOnly.saving.toFixed(0)} zł/yr)`, an.pvOnly.saving > 500);
+truthy(`Analysis: battery adds saving (${(an.withBattery.saving - an.pvOnly.saving).toFixed(0)} zł/yr)`, an.withBattery.saving > an.pvOnly.saving);
+truthy(`Analysis: PV payback plausible (${an.pvOnly.payback?.toFixed(1)} yrs)`, an.pvOnly.payback > 3 && an.pvOnly.payback < 15);
+truthy("Battery sweep: autarky grows with capacity", an.batterySweep.every((b, i) => i === 0 || b.autarky >= an.batterySweep[i - 1].autarky));
+
+// ---------- Phase 3: dynamic prices ----------
+const { shiftLoad, weightedPrice, dynamicBill, fixedBill } = await import("./js/dynamic.js");
+const flatPrices = new Array(8760).fill(500);
+near("Weighted price, flat 500 zł/MWh", weightedPrice(load, flatPrices), 500, 1e-9);
+const negPrices = flatPrices.map((p, i) => (i % 2 ? -100 : 300));
+near("Weighted price ignores negative hours (counts as 0)", weightedPrice(new Array(8760).fill(1), negPrices), 150, 1e-9);
+const sh = shiftLoad(load, negPrices, 0.3, 4);
+near("Shifting keeps total energy", sumArr(sh), 4000, 0.001);
+// Dynamic bill with a flat market price equal to the URE G11 price minus margin must equal the fixed G11 bill
+// (when the dynamic monthly fee equals the regulated subscription fee).
+const g11 = defaultRates("tauron", "tauronSprzedaz", "G11");
+const sameMarket = new Array(8760).fill((g11.energy[0] - 0.005 - 0.01) * 1000);
+const dynSame = dynamicBill({ load, prices: sameMarket, margin: 0.01, monthlyFee: g11.subscription[0], negativeToZero: true, dsoKey: "tauron", distTariff: "G11", phases: 3 });
+const fixSame = fixedBill({ load, dsoKey: "tauron", tariff: "G11", phases: 3 });
+near("Dynamic = fixed when market price equals tariff price", dynSame.toPay, fixSame.toPay, 0.01);
+
+// ---------- Generated SEO pages must agree with the JS engine ----------
+const examples = await fetch("./scripts/examples.json").then((r) => r.json());
+truthy(`Reference bills from build_pages.py loaded (${examples.length})`, examples.length >= 15);
+for (const ex of examples) {
+  const b = computeBill({ drawn: ex.drawn, rates: defaultRates(ex.dso, DISTRIBUTORS[ex.dso].defaultSeller, ex.tariff), phases: ex.phases, prosumer: "none", fed: 0, nmRatio: 0.8, rce: 0, rceCoef: false });
+  near(`Page ${ex.dso}-${ex.tariff}: Python = JS`, b.toPay, ex.toPay, 0.01);
+}
+
+out.innerHTML += `\n<b>${pass} passed, ${fail} failed</b>`;
+document.title = fail ? `FAIL (${fail})` : `PASS (${pass})`;
+</script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+"""Generate static SEO pages for every distributor and tariff from js/data/tariffs-2026.json.
+
+Output:
+  taryfy/index.html               hub with all distributors
+  taryfy/<dso>.html               one page per distributor
+  taryfy/<dso>-<tariff>.html      one page per distributor + tariff
+  sitemap.xml, robots.txt
+  scripts/examples.json           reference bills, cross-checked by tests.html against js/calc.js
+
+Usage:  python scripts/build_pages.py [--site-url https://twojadomena.pl]
+"""
+import argparse
+import html
+import json
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = json.loads((ROOT / "js" / "data" / "tariffs-2026.json").read_text(encoding="utf-8"))
+OUT = ROOT / "taryfy"
+VAT = DATA["VAT"]
+NAT = DATA["NATIONAL"]
+YEAR = "2026"
+EXAMPLE_KWH = 2500
+EXAMPLE_PHASES = 3
+TABLE_KWH = [1500, 2500, 4000, 6000]
+
+
+# ---------------------------------------------------------------- calculation
+# Mirrors computeBill() in js/calc.js for a household without solar.
+def net(v, is_gross):
+    return v / (1 + VAT) if is_gross else v
+
+
+def capacity_fee(kwh):
+    for band in NAT["capacityFeeBands"]:
+        if band["upTo"] is None or kwh <= band["upTo"]:
+            return band["fee"]
+
+
+def rates(dso_key, tariff):
+    dso = DATA["DISTRIBUTORS"][dso_key]
+    seller = DATA["SELLERS"][dso["defaultSeller"]]
+    dt = dso["tariffs"][tariff]
+    excise = 0 if seller.get("exciseIncluded") else NAT["excisePerKwh"]
+    return {
+        "energy": [p + excise for p in seller["prices"][tariff]],
+        "distVariable": [net(v, dso["vat"]) for v in dt["variable"]],
+        "quality": net(dso["quality"], dso["vat"]),
+        "fixed1": net(dt["fixed1"], dso["vat"]),
+        "fixed3": net(dt["fixed3"], dso["vat"]),
+        "subscription": seller["subscription"][0],
+        "tradeFee": seller["tradeFee"],
+    }
+
+
+def bill(dso_key, tariff, drawn, phases=EXAMPLE_PHASES):
+    r = rates(dso_key, tariff)
+    total = sum(drawn)
+    parts = {
+        "energy": sum(k * p for k, p in zip(drawn, r["energy"])),
+        "networkVariable": sum(k * p for k, p in zip(drawn, r["distVariable"])),
+        "otherVariable": total * (r["quality"] + NAT["ozePerKwh"] + NAT["cogenerationPerKwh"]),
+        "fixed": 12 * (r["fixed3"] if phases == 3 else r["fixed1"]) + 12 * capacity_fee(total),
+        "sellerFixed": 12 * (r["subscription"] + r["tradeFee"]),
+    }
+    total_net = sum(parts.values())
+    return {"gross": {k: v * (1 + VAT) for k, v in parts.items()}, "toPay": total_net * (1 + VAT)}
+
+
+def split(total, tariff, profile="standard"):
+    return [total * s for s in DATA["PROFILES"][profile]["split"][tariff]]
+
+
+def break_even_share(dso_key, tariff, kwh=EXAMPLE_KWH):
+    """Cheap-zone share at which a two-zone tariff costs the same as G11 (None if not applicable)."""
+    if len(DATA["TARIFFS"][tariff]["zones"]) != 2 or "G11" not in DATA["DISTRIBUTORS"][dso_key]["tariffs"]:
+        return None
+    g11 = bill(dso_key, "G11", [kwh])["toPay"]
+    at0 = bill(dso_key, tariff, [kwh, 0])["toPay"]
+    at1 = bill(dso_key, tariff, [0, kwh])["toPay"]
+    if at0 == at1:
+        return None
+    s = (at0 - g11) / (at0 - at1)
+    return s if 0 <= s <= 1 else (0.0 if s < 0 else None)
+
+
+# ---------------------------------------------------------------- formatting
+def zl(x, dec=0):
+    s = f"{x:,.{dec}f}".replace(",", " ").replace(".", ",")
+    return f"{s} zł"
+
+
+def rate(x):
+    return f"{x:.4f}".replace(".", ",")
+
+
+def pct(x):
+    return f"{round(x * 100)}%"
+
+
+def e(s):
+    return html.escape(str(s), quote=True)
+
+
+def slug(dso_key, tariff=None):
+    return f"{dso_key}-{tariff.lower()}" if tariff else dso_key
+
+
+def published_tariffs(dso_key):
+    """Tariffs we publish pages for. Sellers marked 'incomplete' have unverified
+    multi-zone prices (placeholders), so only their G11 is published."""
+    dso = DATA["DISTRIBUTORS"][dso_key]
+    seller = DATA["SELLERS"][dso["defaultSeller"]]
+    ts = [t for t in dso["tariffs"] if t in seller["prices"]]
+    return ["G11"] if seller.get("incomplete") and "G11" in ts else ts
+
+
+def seller_note(dso_key):
+    seller = DATA["SELLERS"][DATA["DISTRIBUTORS"][dso_key]["defaultSeller"]]
+    if not seller.get("incomplete"):
+        return ""
+    return f'<div class="callout callout-warn"><strong>Uwaga:</strong> {e(seller["name"])} nie publikuje taryfy zatwierdzanej przez URE. Cenę energii podajemy według zestawień ofert; przed decyzją sprawdź ją w swojej umowie lub cenniku sprzedawcy.</div>'
+
+
+# ---------------------------------------------------------------- templates
+def page(*, title, description, path, body, site, crumbs, faq=None):
+    canonical = f"{site}/{path}"
+    ld = [{
+        "@context": "https://schema.org", "@type": "BreadcrumbList",
+        "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": f"{site}/{u}"} for i, (n, u) in enumerate(crumbs)],
+    }]
+    if faq:
+        ld.append({
+            "@context": "https://schema.org", "@type": "FAQPage",
+            "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq],
+        })
+    crumb_html = " › ".join(f'<a href="../{u}">{e(n)}</a>' if i < len(crumbs) - 1 else e(n) for i, (n, u) in enumerate(crumbs))
+    faq_html = ""
+    if faq:
+        faq_html = '<section class="card faq"><h2>Najczęstsze pytania</h2>' + "".join(
+            f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq) + "</section>"
+    return f"""<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{e(title)}</title>
+  <meta name="description" content="{e(description)}">
+  <link rel="canonical" href="{e(canonical)}">
+  <link rel="stylesheet" href="../css/style.css">
+  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="../">⚡ Kalkulator Prądu</a>
+      <nav class="nav">
+        <a href="../">Rachunek za prąd</a>
+        <a href="../symulator-fotowoltaiki.html">Fotowoltaika i magazyn</a>
+        <a href="../taryfa-dynamiczna.html">Taryfa dynamiczna</a>
+        <a href="./" aria-current="page">Taryfy {YEAR}</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap article">
+    <p class="crumbs">{crumb_html}</p>
+{body}
+{faq_html}
+  </main>
+  <footer class="site-footer"><div class="wrap">Dane taryfowe: {e(DATA["YEAR_LABEL"])}. Strona wygenerowana {date.today():%d.%m.%Y}. Kalkulator nie jest powiązany z żadnym sprzedawcą ani dystrybutorem.</div></footer>
+</body>
+</html>
+"""
+
+
+def rates_table(dso_key, tariff):
+    dso = DATA["DISTRIBUTORS"][dso_key]
+    seller = DATA["SELLERS"][dso["defaultSeller"]]
+    r = rates(dso_key, tariff)
+    zones = DATA["TARIFFS"][tariff]["zones"]
+    head = "".join(f"<th>{e(z)}</th>" for z in zones)
+    row = lambda label, vals: f"<tr><td>{label}</td>" + "".join(f"<td>{rate(v)}</td>" for v in vals) + "</tr>"
+    g = lambda vals: [v * (1 + VAT) for v in vals]
+    variable = [a + b + r["quality"] + NAT["ozePerKwh"] + NAT["cogenerationPerKwh"] for a, b in zip(r["energy"], r["distVariable"])]
+    return f"""
+    <div class="table-scroll"><table class="compare rates-table">
+      <thead><tr><th>Składnik [zł/kWh]</th>{head}</tr></thead>
+      <tbody>
+        {row("Energia czynna (netto, z akcyzą)", r["energy"])}
+        {row("Opłata sieciowa zmienna (netto)", r["distVariable"])}
+        {row("Opłata jakościowa (netto)", [r["quality"]] * len(zones))}
+        {row("Opłata OZE + kogeneracyjna (netto)", [NAT["ozePerKwh"] + NAT["cogenerationPerKwh"]] * len(zones))}
+        <tr class="sum"><td>Razem za 1 kWh netto</td>{"".join(f"<td>{rate(v)}</td>" for v in variable)}</tr>
+        <tr class="sum"><td>Razem za 1 kWh brutto</td>{"".join(f"<td>{rate(v)}</td>" for v in g(variable))}</tr>
+      </tbody>
+    </table></div>
+    <div class="table-scroll"><table class="compare rates-table">
+      <thead><tr><th>Opłaty stałe [zł/mies.]</th><th>Netto</th><th>Brutto</th></tr></thead>
+      <tbody>
+        <tr><td>Opłata sieciowa stała, 1-fazowa</td><td>{rate(r["fixed1"])}</td><td>{rate(r["fixed1"] * (1 + VAT))}</td></tr>
+        <tr><td>Opłata sieciowa stała, 3-fazowa</td><td>{rate(r["fixed3"])}</td><td>{rate(r["fixed3"] * (1 + VAT))}</td></tr>
+        <tr><td>Opłata abonamentowa (sprzedawca)</td><td>{rate(seller["subscription"][0])}</td><td>{rate(seller["subscription"][0] * (1 + VAT))}</td></tr>
+        <tr><td>Opłata abonamentowa dla prosumenta</td><td>{rate(seller["subscription"][1])}</td><td>{rate(seller["subscription"][1] * (1 + VAT))}</td></tr>
+        {"" if not seller["tradeFee"] else f'<tr><td>Opłata handlowa</td><td>{rate(seller["tradeFee"])}</td><td>{rate(seller["tradeFee"] * (1 + VAT))}</td></tr>'}
+        <tr><td>Opłata mocowa (zależy od rocznego zużycia)</td><td>{" / ".join(rate(b["fee"]) for b in NAT["capacityFeeBands"])}</td><td>{" / ".join(rate(b["fee"] * (1 + VAT)) for b in NAT["capacityFeeBands"])}</td></tr>
+      </tbody>
+    </table></div>
+    <p class="hint">Opłata mocowa: poniżej 500 kWh / 500–1200 kWh / 1200–2800 kWh / powyżej 2800 kWh rocznie. Źródła: {e(dso["source"])}; {e(seller["source"])}.</p>"""
+
+
+def calc_link(dso_key, tariff, kwh=EXAMPLE_KWH):
+    drawn = "-".join(str(round(v)) for v in split(kwh, tariff))
+    seller = DATA["DISTRIBUTORS"][dso_key]["defaultSeller"]
+    return f"../?dso={dso_key}&seller={seller}&tariff={tariff}&profile=standard&months=12&total={kwh}&phases={EXAMPLE_PHASES}&mode=zones&prosumer=none&z={drawn}"
+
+
+def tariff_page(dso_key, tariff, site, examples):
+    dso = DATA["DISTRIBUTORS"][dso_key]
+    seller = DATA["SELLERS"][dso["defaultSeller"]]
+    meta = DATA["TARIFFS"][tariff]
+    zones = meta["zones"]
+    drawn = split(EXAMPLE_KWH, tariff)
+    b = bill(dso_key, tariff, drawn)
+    examples.append({"dso": dso_key, "tariff": tariff, "drawn": drawn, "phases": EXAMPLE_PHASES, "toPay": b["toPay"]})
+    per_kwh = b["toPay"] / EXAMPLE_KWH
+    others = published_tariffs(dso_key)
+    compare = sorted(((t, bill(dso_key, t, split(EXAMPLE_KWH, t))["toPay"]) for t in others), key=lambda x: x[1])
+    be = break_even_share(dso_key, tariff) if tariff != "G11" else None
+
+    parts = [("Energia (sprzedaż)", "energy"), ("Dystrybucja zmienna", "networkVariable"), ("Opłaty jakościowa, OZE, kogeneracyjna", "otherVariable"),
+             ("Opłaty stałe: sieciowa i mocowa", "fixed"), ("Abonament i opłata handlowa", "sellerFixed")]
+    breakdown = "".join(f"<tr><td>{n}</td><td>{zl(b['gross'][k])}</td><td>{pct(b['gross'][k] / b['toPay'])}</td></tr>" for n, k in parts)
+    split_txt = ", ".join(f"{z.lower()} {pct(s)}" for z, s in zip(zones, DATA["PROFILES"]["standard"]["split"][tariff])) if len(zones) > 1 else ""
+    compare_rows = "".join(
+        f'<tr class="{"current" if t == tariff else ""}"><td><a href="{slug(dso_key, t)}.html">{t}</a>{" (ta strona)" if t == tariff else ""}</td><td>{zl(v)}</td><td>{zl(v / 12)}</td></tr>'
+        for t, v in compare)
+    be_html = ""
+    if be is not None:
+        be_html = f"""<div class="callout"><strong>Kiedy {tariff} się opłaca?</strong> Przy zużyciu {EXAMPLE_KWH} kWh rocznie {tariff} jest tańsza od G11, jeśli w strefie „{e(zones[1].lower())}” zużywasz co najmniej <b>{pct(be)}</b> energii.</div>"""
+
+    title = f"Taryfa {tariff} {dso['name']} {YEAR} – ceny za kWh i opłaty"
+    desc = f"Ile kosztuje prąd w taryfie {tariff} u {dso['name']} w {YEAR}? Cena 1 kWh brutto, opłaty stałe, przykładowy rachunek dla {EXAMPLE_KWH} kWh: {zl(b['toPay'])} rocznie."
+    body = f"""
+    <section class="intro">
+      <h1>Taryfa {tariff} – {e(dso["name"])} {YEAR}</h1>
+      <p>{e(meta["desc"])} Obszar: {e(dso["region"])}. Sprzedawca z urzędu: {e(seller["name"])}.</p>
+    </section>
+    {seller_note(dso_key)}
+    <div class="kpi-strip">
+      <div><span class="k-label">Rachunek przy {EXAMPLE_KWH} kWh/rok</span><span class="k-val">{zl(b["toPay"])}</span></div>
+      <div><span class="k-label">Miesięcznie</span><span class="k-val">{zl(b["toPay"] / 12)}</span></div>
+      <div><span class="k-label">Średnio za 1 kWh</span><span class="k-val">{zl(per_kwh, 2)}</span></div>
+    </div>
+    <section class="card"><h2>Stawki {tariff} w {YEAR}</h2>{rates_table(dso_key, tariff)}</section>
+    {be_html}
+    <section class="card">
+      <h2>Przykładowy rachunek: {EXAMPLE_KWH} kWh rocznie</h2>
+      <p class="hint">Instalacja 3-fazowa{f", podział zużycia: {split_txt}" if split_txt else ""}. Kwoty brutto za cały rok.</p>
+      <table class="compare breakdown"><tbody>{breakdown}<tr class="sum"><td>Razem</td><td>{zl(b["toPay"])}</td><td></td></tr></tbody></table>
+      <a class="btn cta-btn" href="{e(calc_link(dso_key, tariff))}">Policz dla swojego zużycia →</a>
+    </section>
+    <section class="card">
+      <h2>{e(dso["name"])}: porównanie taryf przy {EXAMPLE_KWH} kWh</h2>
+      <table class="compare"><thead><tr><th>Taryfa</th><th>Rocznie</th><th>Miesięcznie</th></tr></thead><tbody>{compare_rows}</tbody></table>
+      <p class="hint">Dla taryf wielostrefowych przyjęliśmy typowy podział zużycia domu, w którym domownicy pracują poza domem.</p>
+    </section>
+    <div class="ad-slot" aria-hidden="true">Reklama</div>
+    <section class="card related">
+      <h2>Zobacz też</h2>
+      <ul>
+        <li><a href="{dso_key}.html">Wszystkie taryfy {e(dso["name"])}</a></li>
+        <li><a href="../symulator-fotowoltaiki.html?dso={dso_key}&tariff={tariff}">Czy fotowoltaika z magazynem się opłaci przy taryfie {tariff}?</a></li>
+        <li><a href="../taryfa-dynamiczna.html?dso={dso_key}&tariff={tariff}">Taryfa dynamiczna czy {tariff}?</a></li>
+      </ul>
+    </section>"""
+    faq = [
+        (f"Ile kosztuje 1 kWh w taryfie {tariff} {dso['name']} w {YEAR}?",
+         f"Łącznie z energią i opłatami zmiennymi 1 kWh kosztuje od {zl(min(rates_gross_variable(dso_key, tariff)), 2)} do {zl(max(rates_gross_variable(dso_key, tariff)), 2)} brutto, zależnie od strefy. Po doliczeniu opłat stałych przy zużyciu {EXAMPLE_KWH} kWh rocznie średnio wychodzi {zl(per_kwh, 2)} za kWh."
+         if len(zones) > 1 else
+         f"Energia i opłaty zmienne to {zl(rates_gross_variable(dso_key, tariff)[0], 2)} brutto za 1 kWh. Po doliczeniu opłat stałych przy zużyciu {EXAMPLE_KWH} kWh rocznie średnio wychodzi {zl(per_kwh, 2)} za kWh."),
+        (f"Ile wynosi rachunek za prąd w {tariff} przy {EXAMPLE_KWH} kWh rocznie?",
+         f"Około {zl(b['toPay'])} rocznie, czyli {zl(b['toPay'] / 12)} miesięcznie brutto, dla instalacji 3-fazowej u {dso['name']} i sprzedawcy {seller['name']}."),
+        ("Dlaczego od grudnia 2026 na rachunku jest opłata abonamentowa od sprzedawcy?",
+         "Od 1 października 2026 r. opłatę abonamentową przestali pobierać dystrybutorzy, a od grudnia pobierają ją sprzedawcy. Prosumenci płacą stawkę wyższą o około 50%."),
+    ]
+    if be is not None:
+        faq.append((f"Kiedy taryfa {tariff} jest tańsza niż G11?",
+                    f"Przy zużyciu {EXAMPLE_KWH} kWh rocznie {tariff} opłaca się, gdy w tańszej strefie zużywasz co najmniej {pct(be)} energii."))
+    crumbs = [("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/"), (dso["name"], f"taryfy/{dso_key}.html"), (tariff, f"taryfy/{slug(dso_key, tariff)}.html")]
+    return page(title=title, description=desc, path=f"taryfy/{slug(dso_key, tariff)}.html", body=body, site=site, crumbs=crumbs, faq=faq)
+
+
+def rates_gross_variable(dso_key, tariff):
+    r = rates(dso_key, tariff)
+    return [(a + b + r["quality"] + NAT["ozePerKwh"] + NAT["cogenerationPerKwh"]) * (1 + VAT) for a, b in zip(r["energy"], r["distVariable"])]
+
+
+def dso_page(dso_key, site):
+    dso = DATA["DISTRIBUTORS"][dso_key]
+    seller = DATA["SELLERS"][dso["defaultSeller"]]
+    tariffs = published_tariffs(dso_key)
+    head = "".join(f"<th>{k} kWh</th>" for k in TABLE_KWH)
+    rows = "".join(
+        f'<tr><td><a href="{slug(dso_key, t)}.html">{t}</a></td>' + "".join(f"<td>{zl(bill(dso_key, t, split(k, t))['toPay'])}</td>" for k in TABLE_KWH) + "</tr>"
+        for t in tariffs)
+    cards = "".join(
+        f'<a class="tile" href="{slug(dso_key, t)}.html"><strong>{t}</strong><span>{e(DATA["TARIFFS"][t]["desc"])}</span><span class="tile-price">od {zl(min(rates_gross_variable(dso_key, t)), 2)}/kWh</span></a>'
+        for t in tariffs)
+    body = f"""
+    <section class="intro">
+      <h1>{e(dso["name"])}: ceny prądu i taryfy {YEAR}</h1>
+      <p>Obszar działania: {e(dso["region"])}. Domyślny sprzedawca: {e(seller["name"])}. Poniżej stawki dla gospodarstw domowych i przykładowe roczne rachunki.</p>
+    </section>
+    {seller_note(dso_key)}
+    <div class="tiles">{cards}</div>
+    <section class="card">
+      <h2>Roczny rachunek w zależności od zużycia</h2>
+      <div class="table-scroll"><table class="compare"><thead><tr><th>Taryfa</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
+      <p class="hint">Kwoty brutto, instalacja 3-fazowa, typowy podział zużycia na strefy. Najtańszą taryfę dla Twojego zużycia znajdziesz w <a href="../?dso={dso_key}">kalkulatorze</a>.</p>
+    </section>
+    <div class="ad-slot" aria-hidden="true">Reklama</div>"""
+    faq = [
+        (f"Która taryfa jest najtańsza w {dso['name']}?",
+         "Zależy od tego, kiedy zużywasz prąd. Przy typowym zużyciu w ciągu dnia i wieczorem najtańsza bywa G11, a przy ogrzewaniu, pompie ciepła lub ładowaniu auta w nocy – taryfy dwustrefowe."),
+        (f"Kto jest sprzedawcą prądu w {dso['name']}?",
+         f"Sprzedawcą z urzędu jest {seller['name']}, ale możesz wybrać innego sprzedawcę. Opłaty dystrybucyjne zawsze płacisz według taryfy {dso['name']}."),
+    ]
+    crumbs = [("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/"), (dso["name"], f"taryfy/{dso_key}.html")]
+    return page(title=f"{dso['name']} – ceny prądu {YEAR}, taryfa {', '.join(tariffs)}", description=f"Ceny prądu {YEAR} u {dso['name']}: stawki za kWh, opłaty stałe i roczne rachunki dla taryf {', '.join(tariffs)}.",
+                path=f"taryfy/{dso_key}.html", body=body, site=site, crumbs=crumbs, faq=faq)
+
+
+def hub_page(site):
+    rows = ""
+    for k, d in DATA["DISTRIBUTORS"].items():
+        ts = published_tariffs(k)
+        g11 = bill(k, "G11", [EXAMPLE_KWH])["toPay"] if "G11" in ts else None
+        links = " · ".join(f'<a href="{slug(k, t)}.html">{t}</a>' for t in ts)
+        rows += f'<tr><td><a href="{k}.html">{e(d["name"])}</a><br><small class="hint">{e(d["region"])}</small></td><td>{links}</td><td>{zl(g11) if g11 else "–"}</td></tr>'
+    body = f"""
+    <section class="intro">
+      <h1>Taryfy na prąd {YEAR} dla domu</h1>
+      <p>Stawki wszystkich dużych dystrybutorów w Polsce dla taryf G11, G12, G12w, G12n, G12r i G13: cena energii, opłaty dystrybucyjne i opłaty stałe. Wybierz swojego dystrybutora (znajdziesz go na rachunku).</p>
+    </section>
+    <section class="card">
+      <div class="table-scroll"><table class="compare compare-wrap"><thead><tr><th>Dystrybutor</th><th>Taryfy</th><th>G11, {EXAMPLE_KWH} kWh/rok</th></tr></thead><tbody>{rows}</tbody></table></div>
+    </section>
+    <section class="card related"><h2>Kalkulatory</h2><ul>
+      <li><a href="../">Kalkulator rachunku za prąd</a></li>
+      <li><a href="../symulator-fotowoltaiki.html">Symulator fotowoltaiki i magazynu energii</a></li>
+      <li><a href="../taryfa-dynamiczna.html">Kalkulator taryfy dynamicznej</a></li>
+    </ul></section>"""
+    return page(title=f"Taryfy na prąd {YEAR} – PGE, Tauron, Enea, Energa, Stoen", description=f"Porównanie taryf na prąd {YEAR} dla gospodarstw domowych: stawki za kWh i opłaty stałe u wszystkich dużych dystrybutorów.",
+                path="taryfy/", body=body, site=site, crumbs=[("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/")])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--site-url", default="https://www.example.pl", help="public base URL, no trailing slash")
+    site = ap.parse_args().site_url.rstrip("/")
+
+    OUT.mkdir(exist_ok=True)
+    for old in OUT.glob("*.html"):
+        old.unlink()
+    examples, urls = [], ["", "symulator-fotowoltaiki.html", "taryfa-dynamiczna.html", "taryfy/"]
+    (OUT / "index.html").write_text(hub_page(site), encoding="utf-8")
+    for dso_key, dso in DATA["DISTRIBUTORS"].items():
+        (OUT / f"{dso_key}.html").write_text(dso_page(dso_key, site), encoding="utf-8")
+        urls.append(f"taryfy/{dso_key}.html")
+        for t in published_tariffs(dso_key):
+            (OUT / f"{slug(dso_key, t)}.html").write_text(tariff_page(dso_key, t, site, examples), encoding="utf-8")
+            urls.append(f"taryfy/{slug(dso_key, t)}.html")
+
+    today = date.today().isoformat()
+    sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
+        f"  <url><loc>{site}/{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n"
+    (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
+    (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /scripts/\nDisallow: /tests.html\nSitemap: {site}/sitemap.xml\n", encoding="utf-8")
+    (ROOT / "scripts" / "examples.json").write_text(json.dumps(examples, indent=1), encoding="utf-8")
+    print(f"generated {len(urls) - 3} pages, {len(examples)} reference bills, sitemap with {len(urls)} URLs (site: {site})")
+
+
+if __name__ == "__main__":
+    main()

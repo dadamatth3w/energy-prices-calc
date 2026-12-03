@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Symulator fotowoltaiki i magazynu energii 2026 – czy to się opłaca?</title>
+  <meta name="description" content="Policz zwrot z fotowoltaiki i magazynu energii w net-billingu. Godzinowa symulacja produkcji i zużycia, realne taryfy PGE, Tauron, Enea, Energa i Stoen, porównanie wielkości magazynu.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="./">⚡ Kalkulator Prądu</a>
+      <nav class="nav">
+        <a href="./">Rachunek za prąd</a>
+        <a href="symulator-fotowoltaiki.html" aria-current="page">Fotowoltaika i magazyn</a>
+        <a href="taryfa-dynamiczna.html">Taryfa dynamiczna</a>
+        <a href="taryfy/">Taryfy 2026</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Czy fotowoltaika z magazynem energii się opłaci?</h1>
+      <p>Symulujemy godzina po godzinie cały rok: produkcję paneli, zużycie w domu, ładowanie magazynu i rozliczenie w net-billingu według aktualnych taryf. Zobaczysz rachunek, oszczędność i czas zwrotu dla instalacji z magazynem i bez niego.</p>
+    </section>
+
+    <div class="layout">
+      <form id="form" class="inputs" autocomplete="off" novalidate>
+        <fieldset class="card">
+          <legend><span class="step">1</span> Twój dom</legend>
+          <label class="field">
+            <span>Roczne zużycie energii [kWh]</span>
+            <input id="annual" type="number" min="500" step="100" value="4000" inputmode="numeric">
+            <small class="hint">Suma z rachunków za 12 miesięcy. Typowy dom: 3000–5000 kWh, z pompą ciepła: 6000–10000 kWh.</small>
+          </label>
+          <label class="field">
+            <span>Kiedy zużywasz prąd?</span>
+            <select id="profile">
+              <option value="standard">Typowy dom (praca poza domem)</option>
+              <option value="homeDay">Ktoś w domu w ciągu dnia</option>
+              <option value="heatPump">Pompa ciepła / ogrzewanie elektryczne</option>
+              <option value="evNight">Samochód elektryczny ładowany nocą</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Dystrybutor (OSD)</span>
+            <select id="dso"></select>
+          </label>
+          <label class="field">
+            <span>Grupa taryfowa</span>
+            <select id="tariff"></select>
+          </label>
+          <div class="field">
+            <span>Instalacja</span>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="phases" value="1"> 1-fazowa</label>
+              <label><input type="radio" name="phases" value="3" checked> 3-fazowa</label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="step">2</span> Panele fotowoltaiczne</legend>
+          <label class="field">
+            <span>Moc instalacji [kWp]</span>
+            <div class="with-btn">
+              <input id="kwp" type="number" min="1" max="50" step="0.5" value="4.5" inputmode="decimal">
+              <button type="button" id="suggest" class="btn-ghost">Dobierz do zużycia</button>
+            </div>
+          </label>
+          <div class="field">
+            <span>Ustawienie paneli</span>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="orientation" value="south" checked> Południe</label>
+              <label><input type="radio" name="orientation" value="ew"> Wschód–zachód</label>
+            </div>
+          </div>
+          <label class="field">
+            <span>Roczny uzysk [kWh z 1 kWp]</span>
+            <input id="yield" type="number" min="600" max="1300" step="10" value="1000" inputmode="numeric">
+            <small class="hint">W Polsce zwykle 900–1100 kWh/kWp na południe, ok. 10% mniej dla układu wschód–zachód.</small>
+          </label>
+          <label class="field">
+            <span>Koszt instalacji [zł brutto za 1 kWp]</span>
+            <input id="costKwp" type="number" min="0" step="100" value="3800" inputmode="numeric">
+          </label>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="step">3</span> Magazyn energii</legend>
+          <label class="field">
+            <span>Pojemność magazynu: <b id="battery-label">10 kWh</b></span>
+            <input id="battery" type="range" min="0" max="20" step="2.5" value="10">
+            <small class="hint">0 = bez magazynu. Liczymy pojemność użyteczną i sprawność 90%.</small>
+          </label>
+          <label class="field">
+            <span>Koszt magazynu [zł brutto za 1 kWh]</span>
+            <input id="costBat" type="number" min="0" step="100" value="2500" inputmode="numeric">
+          </label>
+        </fieldset>
+
+        <details class="card rates">
+          <summary><span class="step">4</span> Dotacje i założenia <small>(opcjonalnie)</small></summary>
+          <div class="stack">
+            <label class="field">
+              <span>Dotacje i ulgi [zł]</span>
+              <input id="subsidy" type="number" min="0" step="500" value="0" inputmode="numeric">
+              <small class="hint">Np. dotacja z programu rządowego lub wartość ulgi termomodernizacyjnej. Odejmujemy od kosztu.</small>
+            </label>
+            <label class="check">
+              <input id="rceHourly" type="checkbox" checked>
+              <span>Wyceniaj energię oddaną po rzeczywistych cenach godzinowych RCE z ostatnich 12 miesięcy (zalecane)</span>
+            </label>
+            <label class="field">
+              <span>Średnia wartość energii oddanej (RCE) [zł/MWh]</span>
+              <input id="rce" type="number" min="0" step="10" value="280" inputmode="numeric">
+              <small class="hint" id="rce-hint"></small>
+            </label>
+            <label class="check">
+              <input id="rceCoef" type="checkbox" checked>
+              <span>Współczynnik 1,23 do wartości depozytu</span>
+            </label>
+            <label class="field">
+              <span>Wzrost cen prądu rocznie [%]</span>
+              <input id="growth" type="number" min="-5" max="15" step="0.5" value="3" inputmode="decimal">
+            </label>
+          </div>
+        </details>
+      </form>
+
+      <section class="results" aria-live="polite">
+        <div class="card result-main">
+          <div class="label" id="r-headline-label">Oszczędność w pierwszym roku</div>
+          <div class="big" id="r-saving">–</div>
+          <div class="sub" id="r-sub">–</div>
+          <div class="kpis kpis-3">
+            <div><span class="k-label">Zwrot inwestycji</span><span class="k-val" id="r-payback">–</span></div>
+            <div><span class="k-label">Zysk po 25 latach</span><span class="k-val" id="r-total">–</span></div>
+            <div><span class="k-label">Niezależność</span><span class="k-val" id="r-autarky">–</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Porównanie wariantów</h2>
+          <div class="table-scroll"><table class="compare" id="r-scenarios"></table></div>
+        </div>
+
+        <div class="card">
+          <h2>Bilans inwestycji w czasie</h2>
+          <div id="r-chart" class="chart"></div>
+          <div class="legend" id="r-legend"></div>
+        </div>
+
+        <div class="card lead" id="lead"></div>
+
+        <div class="card">
+          <h2>Jaki magazyn wybrać?</h2>
+          <p class="hint">Każda kolejna kWh pojemności daje mniej, bo w wielu dniach magazyn i tak się nie zapełni albo nie rozładuje. „Zysk/rok” to dodatkowa oszczędność względem samych paneli, „Zwrot” to czas zwrotu kosztu magazynu. <span class="warn">Na czerwono:</span> dłużej niż typowa żywotność magazynu (ok. 15 lat). W bilansie 25-letnim magazyn przestaje dawać oszczędności po 15 latach.</p>
+          <div class="table-scroll"><table class="compare" id="r-battery"></table></div>
+        </div>
+
+        <div class="ad-slot" aria-hidden="true">Reklama</div>
+
+        <div class="card">
+          <h2>Najlepsza taryfa z fotowoltaiką</h2>
+          <p class="hint">Fotowoltaika i magazyn zmieniają porę, w której pobierasz prąd z sieci, więc najtańsza taryfa może być inna niż dziś.</p>
+          <div class="table-scroll"><table class="compare" id="r-tariffs"></table></div>
+        </div>
+
+        <div class="card share">
+          <button type="button" id="share" class="btn">Skopiuj link do wyniku</button>
+          <span id="share-msg" class="hint"></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="card faq">
+      <h2>Jak działa symulacja?</h2>
+      <details><summary>Skąd wiadomo, ile prądu zużyję na bieżąco?</summary>
+        <p>Dzielimy Twoje roczne zużycie na 8760 godzin według wybranego profilu: inne zużycie rano, wieczorem, w weekendy i zimą. Produkcję paneli rozkładamy według typowego nasłonecznienia w Polsce, z dniami pochmurnymi i słonecznymi. W każdej godzinie sprawdzamy, ile energii zużyjesz od razu, ile trafi do magazynu, a ile do sieci.</p></details>
+      <details><summary>Dlaczego magazyn energii zwiększa oszczędności?</summary>
+        <p>W net-billingu energia oddana do sieci jest rozliczana po cenie rynkowej (RCE), która w słoneczne południe jest niska. Energię pobraną wieczorem kupujesz po pełnej cenie z opłatami dystrybucyjnymi. Magazyn przesuwa nadwyżkę z południa na wieczór, więc mniej kupujesz i mniej sprzedajesz tanio.</p></details>
+      <details><summary>Czy mogę rozliczać się w net-meteringu?</summary>
+        <p>Nie. Nowe instalacje przyłączone od 1 kwietnia 2022 r. rozliczają się w net-billingu, dlatego symulator liczy tylko ten system. Jeśli masz już instalację w net-meteringu, skorzystaj z <a href="./">kalkulatora rachunku</a>.</p></details>
+      <details><summary>Jak dokładne są wyniki?</summary>
+        <p>To model, a nie pomiar: realna produkcja zależy od zacienienia, kąta dachu i pogody w danym roku, a zużycie od Twoich nawyków. Ceny instalacji i magazynu podaliśmy orientacyjnie, więc wpisz kwoty z otrzymanych ofert. Symulator nie uwzględnia ładowania magazynu z sieci w tańszej strefie ani taryf dynamicznych.</p></details>
+      <p class="hint disclaimer">Wyniki mają charakter poglądowy i nie stanowią oferty ani porady finansowej.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="wrap">Dane taryfowe: <span id="year-label"></span>. Kalkulator nie jest powiązany z żadnym sprzedawcą, dystrybutorem ani instalatorem.</div></footer>
+
+  <script type="module" src="js/simulator-app.js"></script>
+</body>
+</html>

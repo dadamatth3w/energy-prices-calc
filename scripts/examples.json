@@ -1,0 +1,158 @@
+[
+ {
+  "dso": "pge",
+  "tariff": "G11",
+  "drawn": [
+   2500
+  ],
+  "phases": 3,
+  "toPay": 3216.4476999999997
+ },
+ {
+  "dso": "pge",
+  "tariff": "G12",
+  "drawn": [
+   1750.0,
+   750.0
+  ],
+  "phases": 3,
+  "toPay": 3177.8822000000005
+ },
+ {
+  "dso": "pge",
+  "tariff": "G12w",
+  "drawn": [
+   1375.0,
+   1125.0
+  ],
+  "phases": 3,
+  "toPay": 3102.02745
+ },
+ {
+  "dso": "pge",
+  "tariff": "G12n",
+  "drawn": [
+   1750.0,
+   750.0
+  ],
+  "phases": 3,
+  "toPay": 3008.94245
+ },
+ {
+  "dso": "tauron",
+  "tariff": "G11",
+  "drawn": [
+   2500
+  ],
+  "phases": 3,
+  "toPay": 2918.9317
+ },
+ {
+  "dso": "tauron",
+  "tariff": "G12",
+  "drawn": [
+   1750.0,
+   750.0
+  ],
+  "phases": 3,
+  "toPay": 2845.6067000000003
+ },
+ {
+  "dso": "tauron",
+  "tariff": "G12w",
+  "drawn": [
+   1375.0,
+   1125.0
+  ],
+  "phases": 3,
+  "toPay": 2885.0654499999996
+ },
+ {
+  "dso": "tauron",
+  "tariff": "G13",
+  "drawn": [
+   625.0,
+   500.0,
+   1375.0
+  ],
+  "phases": 3,
+  "toPay": 2657.64545
+ },
+ {
+  "dso": "energa",
+  "tariff": "G11",
+  "drawn": [
+   2500
+  ],
+  "phases": 3,
+  "toPay": 3254.3175
+ },
+ {
+  "dso": "energa",
+  "tariff": "G12",
+  "drawn": [
+   1750.0,
+   750.0
+  ],
+  "phases": 3,
+  "toPay": 3274.839
+ },
+ {
+  "dso": "energa",
+  "tariff": "G12w",
+  "drawn": [
+   1375.0,
+   1125.0
+  ],
+  "phases": 3,
+  "toPay": 3145.630125
+ },
+ {
+  "dso": "energa",
+  "tariff": "G12r",
+  "drawn": [
+   1500.0,
+   1000.0
+  ],
+  "phases": 3,
+  "toPay": 3159.6699999999996
+ },
+ {
+  "dso": "enea",
+  "tariff": "G11",
+  "drawn": [
+   2500
+  ],
+  "phases": 3,
+  "toPay": 2921.0523
+ },
+ {
+  "dso": "enea",
+  "tariff": "G12",
+  "drawn": [
+   1750.0,
+   750.0
+  ],
+  "phases": 3,
+  "toPay": 2932.8673
+ },
+ {
+  "dso": "enea",
+  "tariff": "G12w",
+  "drawn": [
+   1375.0,
+   1125.0
+  ],
+  "phases": 3,
+  "toPay": 3019.210925
+ },
+ {
+  "dso": "stoen",
+  "tariff": "G11",
+  "drawn": [
+   2500
+  ],
+  "phases": 3,
+  "toPay": 3113.4743999999996
+ }
+]

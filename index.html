@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kalkulator rachunku za prąd 2026 – taryfy G11, G12, G12w, G13 i fotowoltaika</title>
+  <meta name="description" content="Oblicz rachunek za prąd dla swojego dystrybutora i taryfy (PGE, Tauron, Enea, Energa, Stoen). Uwzględnia net-billing, net-metering, opłatę mocową i porównanie taryf G11, G12, G12w, G13.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="./">⚡ Kalkulator Prądu</a>
+      <nav class="nav">
+        <a href="./" aria-current="page">Rachunek za prąd</a>
+        <a href="symulator-fotowoltaiki.html">Fotowoltaika i magazyn</a>
+        <a href="taryfa-dynamiczna.html">Taryfa dynamiczna</a>
+        <a href="taryfy/">Taryfy 2026</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Ile naprawdę zapłacisz za prąd?</h1>
+      <p>Wybierz dystrybutora i taryfę, wpisz zużycie z rachunku lub licznika. Ceny energii i opłaty dystrybucyjne uzupełnią się automatycznie według taryf zatwierdzonych przez URE. Masz fotowoltaikę? Policzymy też net-billing lub net-metering.</p>
+    </section>
+
+    <div class="layout">
+      <form id="form" class="inputs" autocomplete="off" novalidate>
+
+        <fieldset class="card">
+          <legend><span class="step">1</span> Przyłącze i taryfa</legend>
+          <label class="field">
+            <span>Dystrybutor (OSD)</span>
+            <select id="dso"></select>
+            <small id="dso-region" class="hint"></small>
+          </label>
+          <label class="field">
+            <span>Sprzedawca</span>
+            <select id="seller"></select>
+            <small id="seller-note" class="hint"></small>
+          </label>
+          <label class="field">
+            <span>Grupa taryfowa</span>
+            <select id="tariff"></select>
+            <small id="tariff-desc" class="hint"></small>
+          </label>
+          <div class="field">
+            <span>Instalacja</span>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="phases" value="1"> 1-fazowa</label>
+              <label><input type="radio" name="phases" value="3" checked> 3-fazowa</label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="step">2</span> Energia pobrana z sieci</legend>
+          <div class="field">
+            <span>Jak chcesz podać zużycie?</span>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="mode" value="zones" checked> Znam podział na strefy</label>
+              <label><input type="radio" name="mode" value="profile"> Tylko suma</label>
+            </div>
+          </div>
+          <div id="zones-inputs"></div>
+          <div id="total-input" hidden>
+            <label class="field">
+              <span>Pobór z sieci łącznie [kWh]</span>
+              <input id="total" type="number" min="0" step="1" value="2500" inputmode="numeric">
+            </label>
+          </div>
+          <label class="field">
+            <span>Profil zużycia</span>
+            <select id="profile"></select>
+            <small class="hint">Używany do podziału na strefy i do porównania taryf.</small>
+          </label>
+          <label class="field inline">
+            <span>Dane z okresu</span>
+            <select id="months">
+              <option value="12" selected>12 miesięcy</option>
+              <option value="6">6 miesięcy</option>
+              <option value="2">2 miesięcy</option>
+              <option value="1">1 miesiąca</option>
+            </select>
+            <small class="hint">Przeliczymy na cały rok.</small>
+          </label>
+          <small class="hint">Na rachunku szukaj pozycji „energia czynna pobrana”, na liczniku dwukierunkowym: kod 1.8.0 (strefy 1.8.1, 1.8.2).</small>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="step">3</span> Fotowoltaika</legend>
+          <div class="seg seg-3" role="radiogroup">
+            <label><input type="radio" name="prosumer" value="none" checked> Brak</label>
+            <label><input type="radio" name="prosumer" value="netbilling"> Net-billing</label>
+            <label><input type="radio" name="prosumer" value="netmetering"> Net-metering</label>
+          </div>
+          <small class="hint" id="prosumer-hint">Net-billing: instalacje przyłączone od 1 kwietnia 2022. Net-metering (system opustów): wcześniejsze.</small>
+          <div id="pv-fields" hidden>
+            <label class="field">
+              <span>Energia oddana do sieci [kWh]</span>
+              <input id="fed" type="number" min="0" step="1" value="3000" inputmode="numeric">
+              <small class="hint">Licznik: kod 2.8.0.</small>
+            </label>
+            <label class="field">
+              <span>Autokonsumpcja [kWh] <em>(opcjonalnie)</em></span>
+              <input id="self" type="number" min="0" step="1" value="1500" inputmode="numeric">
+              <small class="hint">Produkcja z falownika minus energia oddana. Potrzebna tylko do policzenia oszczędności.</small>
+            </label>
+            <div id="nm-fields" hidden>
+              <label class="field">
+                <span>Współczynnik opustu</span>
+                <select id="nmRatio">
+                  <option value="0.8">0,8 – instalacja do 10 kW</option>
+                  <option value="0.7">0,7 – instalacja 10–50 kW</option>
+                </select>
+              </label>
+            </div>
+            <div id="nb-fields" hidden>
+              <label class="field">
+                <span>Średnia wartość energii oddanej (RCE) [zł/MWh]</span>
+                <input id="rce" type="number" min="0" step="1" value="280" inputmode="numeric">
+                <small class="hint">Średnia ważona godzinowych cen RCE w godzinach, w których oddajesz energię. Sprawdź w aplikacji sprzedawcy lub na fakturze (wartość depozytu ÷ energia oddana).</small>
+              </label>
+              <label class="check">
+                <input id="rceCoef" type="checkbox" checked>
+                <span>Stosuj współczynnik 1,23 do wartości depozytu</span>
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <details class="card rates" id="rates-box">
+          <summary><span class="step">4</span> Ceny i stawki <small>(uzupełnione automatycznie, możesz je zmienić)</small></summary>
+          <p class="hint">Wszystkie stawki netto (bez VAT). VAT 23% doliczamy do sumy, tak jak na fakturze. Cena energii zawiera akcyzę 5 zł/MWh.</p>
+          <div id="rates-fields"></div>
+          <button type="button" id="reset-rates" class="btn-link">Przywróć stawki z taryfy</button>
+          <p class="hint" id="rates-source"></p>
+        </details>
+      </form>
+
+      <section class="results" aria-live="polite">
+        <div class="card result-main">
+          <div class="label">Do zapłaty miesięcznie (średnio)</div>
+          <div class="big" id="r-monthly">–</div>
+          <div class="sub"><span id="r-annual">–</span> rocznie, brutto</div>
+          <div class="kpis">
+            <div><span class="k-label">Średnia cena 1 kWh</span><span class="k-val" id="r-perkwh">–</span></div>
+            <div><span class="k-label">Pobór roczny</span><span class="k-val" id="r-kwh">–</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Z czego składa się rachunek</h2>
+          <div class="bar" id="r-bar"></div>
+          <table class="breakdown" id="r-table"></table>
+        </div>
+
+        <div class="card" id="pv-card" hidden>
+          <h2>Twoja fotowoltaika</h2>
+          <div id="pv-body"></div>
+          <a class="cta-link" href="symulator-fotowoltaiki.html">Sprawdź, czy opłaci się magazyn energii →</a>
+        </div>
+
+        <div class="card" id="pv-promo">
+          <h2>Myślisz o fotowoltaice?</h2>
+          <p class="hint">Policz godzina po godzinie, ile zaoszczędzisz z panelami i magazynem energii przy Twoim zużyciu i taryfie.</p>
+          <a class="cta-link" href="symulator-fotowoltaiki.html">Otwórz symulator fotowoltaiki →</a>
+        </div>
+
+        <div class="ad-slot" aria-hidden="true">Reklama</div>
+
+        <div class="card">
+          <h2>Która taryfa jest dla Ciebie najtańsza?</h2>
+          <p class="hint" id="compare-hint"></p>
+          <table class="compare" id="r-compare"></table>
+        </div>
+
+        <div class="card share">
+          <button type="button" id="share" class="btn">Skopiuj link do wyniku</button>
+          <span id="share-msg" class="hint"></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="card faq">
+      <h2>Jak liczymy rachunek?</h2>
+      <details><summary>Skąd pochodzą stawki?</summary>
+        <p>Ceny energii pochodzą z taryf sprzedawców zatwierdzonych przez Prezesa URE na 2026 rok (z decyzjami z 17 listopada 2026, które przeniosły opłatę abonamentową do sprzedawców). Stawki dystrybucyjne pochodzą z taryf poszczególnych operatorów. Źródło każdej stawki widać w sekcji „Ceny i stawki”.</p></details>
+      <details><summary>Dlaczego prosument płaci wyższą opłatę abonamentową?</summary>
+        <p>Od grudnia 2026 opłatę abonamentową pobiera sprzedawca, a nie dystrybutor. W taryfach zatwierdzonych przez URE stawka dla prosumentów jest o około 50% wyższa niż dla pozostałych odbiorców.</p></details>
+      <details><summary>Net-billing: co pokrywa depozyt?</summary>
+        <p>Depozyt prosumencki pokrywa tylko część rachunku za samą energię. Opłaty dystrybucyjne płacisz w całości od energii pobranej z sieci. Niewykorzystany depozyt przechodzi na kolejne miesiące (do 12 miesięcy), a część nadwyżki może zostać zwrócona.</p></details>
+      <details><summary>Net-metering: jak działa opust?</summary>
+        <p>Za każdą kWh oddaną do sieci możesz odebrać 0,8 kWh (instalacje do 10 kW) lub 0,7 kWh (10–50 kW) bez opłat za energię i bez opłat dystrybucyjnych zależnych od zużycia. Opłaty stałe płacisz normalnie.</p></details>
+      <details><summary>Opłata mocowa</summary>
+        <p>Opłata mocowa dla gospodarstw domowych to stała kwota miesięczna zależna od rocznego zużycia: poniżej 500 kWh, 500–1200 kWh, 1200–2800 kWh i powyżej 2800 kWh.</p></details>
+      <p class="hint disclaimer">Kalkulator ma charakter poglądowy. Rzeczywisty rachunek może się różnić, np. przez inny okres rozliczeniowy, ofertę wolnorynkową, prognozy zużycia lub zmianę taryfy w trakcie okresu.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="wrap">Dane taryfowe: <span id="year-label"></span>. Kalkulator nie jest powiązany z żadnym sprzedawcą ani dystrybutorem.</div></footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

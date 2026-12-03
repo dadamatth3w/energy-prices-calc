@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taryfa dynamiczna – kalkulator. Czy ceny godzinowe prądu się opłacają?</title>
+  <meta name="description" content="Porównaj umowę z dynamiczną ceną prądu z taryfą stałą G11 lub G12. Liczymy na rzeczywistych cenach godzinowych z ostatnich 12 miesięcy, z opłatami dystrybucyjnymi Twojego operatora.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="./">⚡ Kalkulator Prądu</a>
+      <nav class="nav">
+        <a href="./">Rachunek za prąd</a>
+        <a href="symulator-fotowoltaiki.html">Fotowoltaika i magazyn</a>
+        <a href="taryfa-dynamiczna.html" aria-current="page">Taryfa dynamiczna</a>
+        <a href="taryfy/">Taryfy 2026</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Czy taryfa dynamiczna się opłaca?</h1>
+      <p>W umowie z ceną dynamiczną płacisz za energię według ceny giełdowej w każdej godzinie. Sprawdź na rzeczywistych cenach z ostatnich 12 miesięcy, ile wyniósłby rachunek w porównaniu z taryfą stałą i ile zyskasz, przesuwając część zużycia na najtańsze godziny.</p>
+    </section>
+
+    <div class="layout">
+      <form id="form" class="inputs" autocomplete="off" novalidate>
+        <fieldset class="card">
+          <legend><span class="step">1</span> Twój dom</legend>
+          <label class="field">
+            <span>Roczne zużycie energii [kWh]</span>
+            <input id="annual" type="number" min="500" step="100" value="4000" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>Kiedy zużywasz prąd?</span>
+            <select id="profile">
+              <option value="standard">Typowy dom (praca poza domem)</option>
+              <option value="homeDay">Ktoś w domu w ciągu dnia</option>
+              <option value="heatPump">Pompa ciepła / ogrzewanie elektryczne</option>
+              <option value="evNight">Samochód elektryczny ładowany nocą</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Dystrybutor (OSD)</span>
+            <select id="dso"></select>
+          </label>
+          <label class="field">
+            <span>Twoja obecna taryfa</span>
+            <select id="tariff"></select>
+            <small class="hint">Według tej grupy liczymy też opłaty dystrybucyjne w umowie dynamicznej.</small>
+          </label>
+          <div class="field">
+            <span>Instalacja</span>
+            <div class="seg" role="radiogroup">
+              <label><input type="radio" name="phases" value="1"> 1-fazowa</label>
+              <label><input type="radio" name="phases" value="3" checked> 3-fazowa</label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="step">2</span> Elastyczność zużycia</legend>
+          <label class="field">
+            <span>Część zużycia, którą przesuniesz na najtańsze godziny: <b id="flex-label">20%</b></span>
+            <input id="flex" type="range" min="0" max="60" step="5" value="20">
+            <small class="hint">Np. ładowanie auta, pompa ciepła z buforem, bojler, pralka i zmywarka z opóźnionym startem.</small>
+          </label>
+          <label class="field">
+            <span>Ile najtańszych godzin w ciągu doby wykorzystujesz</span>
+            <select id="cheapHours">
+              <option value="2">2 godziny</option>
+              <option value="4" selected>4 godziny</option>
+              <option value="6">6 godzin</option>
+              <option value="8">8 godzin</option>
+            </select>
+          </label>
+        </fieldset>
+
+        <details class="card rates">
+          <summary><span class="step">3</span> Warunki umowy dynamicznej <small>(przykładowe, wpisz ze swojej oferty)</small></summary>
+          <div class="stack">
+            <label class="field">
+              <span>Marża sprzedawcy [zł/kWh netto]</span>
+              <input id="margin" type="number" min="0" step="0.005" value="0.06" inputmode="decimal">
+              <small class="hint">Dopłata sprzedawcy do ceny giełdowej za każdą kWh. Akcyzę (5 zł/MWh) doliczamy osobno.</small>
+            </label>
+            <label class="field">
+              <span>Opłata miesięczna sprzedawcy [zł netto]</span>
+              <input id="fee" type="number" min="0" step="1" value="15" inputmode="decimal">
+            </label>
+            <label class="check">
+              <input id="negZero" type="checkbox" checked>
+              <span>Ujemne ceny giełdowe liczone jako 0 zł</span>
+            </label>
+          </div>
+        </details>
+      </form>
+
+      <section class="results" aria-live="polite">
+        <div class="card result-main">
+          <div class="label" id="r-label">Taryfa dynamiczna vs Twoja taryfa</div>
+          <div class="big" id="r-diff">–</div>
+          <div class="sub" id="r-sub">Wczytywanie cen godzinowych…</div>
+          <div class="kpis kpis-3">
+            <div><span class="k-label">Średnia cena energii, którą płacisz</span><span class="k-val" id="r-avg">–</span></div>
+            <div><span class="k-label">Średnia cena giełdowa</span><span class="k-val" id="r-market">–</span></div>
+            <div><span class="k-label">Godziny z ceną ujemną</span><span class="k-val" id="r-neg">–</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Porównanie rocznych kosztów</h2>
+          <div class="table-scroll"><table class="compare compare-wrap" id="r-compare"></table></div>
+        </div>
+
+        <div class="card">
+          <h2>Kiedy prąd jest najtańszy?</h2>
+          <p class="hint" id="r-curve-hint"></p>
+          <div id="r-curve" class="chart"></div>
+          <div class="legend" id="r-curve-legend"></div>
+        </div>
+
+        <div class="ad-slot" aria-hidden="true">Reklama</div>
+
+        <div class="card">
+          <h2>Miesiąc po miesiącu</h2>
+          <p class="hint">Zimą ceny są wyższe i bardziej zmienne. Przy taryfie dynamicznej rachunki mocniej różnią się między miesiącami.</p>
+          <div class="table-scroll"><table class="compare" id="r-monthly"></table></div>
+        </div>
+
+        <div class="card share">
+          <button type="button" id="share" class="btn">Skopiuj link do wyniku</button>
+          <span id="share-msg" class="hint"></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="card faq">
+      <h2>Taryfa dynamiczna: pytania i odpowiedzi</h2>
+      <details><summary>Czym jest umowa z ceną dynamiczną?</summary>
+        <p>To umowa sprzedaży prądu, w której cena energii zmienia się co godzinę (lub co 15 minut) zgodnie z ceną na giełdzie z dnia poprzedniego. Każdy duży sprzedawca musi ją oferować. Opłaty dystrybucyjne płacisz jak dotąd, według taryfy swojego operatora.</p></details>
+      <details><summary>Skąd pochodzą ceny w kalkulatorze?</summary>
+        <p>Używamy rynkowej ceny energii (RCE) publikowanej przez PSE, uśrednionej do pełnych godzin, z ostatnich 12 pełnych miesięcy. RCE wynika z cen na rynku dnia następnego, więc dobrze oddaje ceny w umowach dynamicznych. Rzeczywista oferta może opierać się na innym indeksie giełdowym.</p></details>
+      <details><summary>Dla kogo taryfa dynamiczna jest korzystna?</summary>
+        <p>Najwięcej zyskują osoby, które mogą przesunąć duże zużycie na tanie godziny: właściciele aut elektrycznych, pomp ciepła z buforem lub magazynu energii. Przy zwykłym zużyciu, skupionym rano i wieczorem, gdy ceny są wysokie, oszczędność może być niewielka albo żadna.</p></details>
+      <details><summary>Jakie jest ryzyko?</summary>
+        <p>Ceny w pojedynczych godzinach mogą być kilka razy wyższe niż w taryfie stałej, zwłaszcza zimą wieczorem przy słabym wietrze. Nie masz gwarancji ceny, a roczny koszt zależy od sytuacji na rynku.</p></details>
+      <p class="hint disclaimer">Obliczenia na danych historycznych nie gwarantują przyszłych kosztów. Marża i opłaty sprzedawcy są przykładowe.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="wrap">Ceny giełdowe: <span id="price-src"></span>. Dane taryfowe: <span id="year-label"></span>.</div></footer>
+
+  <script type="module" src="js/dynamic-app.js"></script>
+</body>
+</html>

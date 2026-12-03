@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /scripts/
+Disallow: /tests.html
+Sitemap: https://www.example.pl/sitemap.xml

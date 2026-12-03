@@ -1,0 +1,141 @@
+// Pure calculation engine. No DOM access, so it can be tested in isolation.
+// All amounts are annual unless stated otherwise. Internally everything is net;
+// VAT is applied to the totals, which is how Polish bills are computed.
+
+import { VAT, NATIONAL, DISTRIBUTORS, SELLERS, PROFILES, SOLAR_ZONE_SHARE, TARIFFS } from "./data/tariffs-2026.js";
+
+const net = (value, isGross) => (isGross ? value / (1 + VAT) : value);
+const sum = (arr) => arr.reduce((a, b) => a + b, 0);
+const round2 = (x) => Math.round(x * 100) / 100;
+
+export function capacityFeeMonthly(annualKwh) {
+  return NATIONAL.capacityFeeBands.find((b) => annualKwh <= b.upTo).fee;
+}
+
+/** Tariffs available for a distributor, filtered to those its seller also prices. */
+export function availableTariffs(dsoKey, sellerKey) {
+  const dso = DISTRIBUTORS[dsoKey];
+  const seller = SELLERS[sellerKey ?? dso.defaultSeller];
+  return Object.keys(dso.tariffs).filter((t) => seller.prices[t]);
+}
+
+/** Default rates (net) for a distributor + seller + tariff, ready to be overridden by the user. */
+export function defaultRates(dsoKey, sellerKey, tariff) {
+  const dso = DISTRIBUTORS[dsoKey];
+  const seller = SELLERS[sellerKey];
+  const dt = dso.tariffs[tariff];
+  const excise = seller.exciseIncluded ? 0 : NATIONAL.excisePerKwh;
+  return {
+    energy: seller.prices[tariff].map((p) => p + excise), // incl. excise
+    distVariable: dt.variable.map((v) => net(v, dso.vat)),
+    quality: net(dso.quality, dso.vat),
+    fixed1: net(dt.fixed1, dso.vat),
+    fixed3: net(dt.fixed3, dso.vat),
+    subscription: seller.subscription.slice(), // [regular, prosumer]
+    tradeFee: seller.tradeFee,
+  };
+}
+
+/** Split a total across zones by shares, returning kWh per zone. */
+export function splitByShares(total, shares) {
+  return shares.map((s) => total * s);
+}
+
+/**
+ * Compute an annual bill.
+ * @param {object} p
+ * @param {number[]} p.drawn        kWh drawn from grid per zone (pobór)
+ * @param {object}   p.rates        from defaultRates(), possibly edited
+ * @param {1|3}      p.phases
+ * @param {"none"|"netbilling"|"netmetering"} p.prosumer
+ * @param {number}   p.fed          kWh sent to grid (oddanie)
+ * @param {number}   p.nmRatio      net-metering ratio (0.8 or 0.7)
+ * @param {number}   p.rce          average market price for net-billing, zł/MWh
+ * @param {boolean}  p.rceCoef      apply the 1.23 coefficient to the deposit
+ */
+export function computeBill(p) {
+  const zones = p.drawn.length;
+  const drawnTotal = sum(p.drawn);
+  const isProsumer = p.prosumer !== "none";
+
+  // Net-metering: a share of fed energy offsets drawn energy, free of energy and
+  // volume-based distribution charges. Offset is spread proportionally across zones.
+  let billable = p.drawn.slice();
+  let offsetKwh = 0;
+  if (p.prosumer === "netmetering" && drawnTotal > 0) {
+    offsetKwh = Math.min(p.fed * p.nmRatio, drawnTotal);
+    billable = p.drawn.map((d) => d - offsetKwh * (d / drawnTotal));
+  }
+  const billableTotal = sum(billable);
+
+  const r = p.rates;
+  const energy = sum(billable.map((kwh, i) => kwh * r.energy[i]));
+  const networkVariable = sum(billable.map((kwh, i) => kwh * r.distVariable[i]));
+  const quality = billableTotal * r.quality;
+  const oze = billableTotal * NATIONAL.ozePerKwh;
+  const cogeneration = billableTotal * NATIONAL.cogenerationPerKwh;
+  const networkFixed = 12 * (p.phases === 3 ? r.fixed3 : r.fixed1);
+  const capacity = 12 * capacityFeeMonthly(drawnTotal);
+  const subscription = 12 * r.subscription[isProsumer ? 1 : 0];
+  const tradeFee = 12 * r.tradeFee;
+
+  const netParts = {
+    energy,
+    networkVariable,
+    otherVariable: quality + oze + cogeneration,
+    fixed: networkFixed + capacity,
+    sellerFixed: subscription + tradeFee,
+  };
+  const totalNet = sum(Object.values(netParts));
+  const totalGross = totalNet * (1 + VAT);
+  const gross = Object.fromEntries(Object.entries(netParts).map(([k, v]) => [k, v * (1 + VAT)]));
+
+  // Net-billing: fed energy earns a PLN deposit that can only pay for the energy
+  // part of the bill (not distribution). Unused deposit carries over for 12 months.
+  let deposit = 0, depositUsed = 0;
+  if (p.prosumer === "netbilling") {
+    deposit = (p.fed * p.rce) / 1000 * (p.rceCoef ? 1.23 : 1);
+    depositUsed = Math.min(deposit, gross.energy);
+  }
+
+  const toPay = totalGross - depositUsed;
+  return {
+    zones, drawnTotal, billableTotal, offsetKwh,
+    netParts, gross, totalNet, totalGross,
+    deposit, depositUsed, depositLeft: deposit - depositUsed,
+    toPay, monthly: toPay / 12,
+    effectivePerKwh: drawnTotal > 0 ? toPay / drawnTotal : 0,
+    detail: { energy, networkVariable, quality, oze, cogeneration, networkFixed, capacity, subscription, tradeFee },
+  };
+}
+
+/** Same household without solar: self-consumed energy would be drawn from the grid. */
+export function computeWithoutSolar(p, tariff, selfConsumed) {
+  const extra = splitByShares(selfConsumed, SOLAR_ZONE_SHARE[tariff]);
+  return computeBill({
+    ...p,
+    drawn: p.drawn.map((d, i) => d + (extra[i] ?? 0)),
+    prosumer: "none",
+    fed: 0,
+  });
+}
+
+/**
+ * Price the same household on every tariff the distributor + seller offer.
+ * The user's own zone split is used for their current tariff; other tariffs
+ * use the selected consumption profile.
+ */
+export function compareTariffs({ dsoKey, sellerKey, currentTariff, drawn, profileKey, base, rateOverrides }) {
+  const total = sum(drawn);
+  return availableTariffs(dsoKey, sellerKey)
+    .map((t) => {
+      const isCurrent = t === currentTariff;
+      const rates = isCurrent && rateOverrides ? rateOverrides : defaultRates(dsoKey, sellerKey, t);
+      const zonesDrawn = isCurrent ? drawn : splitByShares(total, PROFILES[profileKey].split[t]);
+      const bill = computeBill({ ...base, drawn: zonesDrawn, rates });
+      return { tariff: t, name: TARIFFS[t].name, isCurrent, toPay: bill.toPay, monthly: bill.monthly };
+    })
+    .sort((a, b) => a.toPay - b.toPay);
+}
+
+export { round2 };
