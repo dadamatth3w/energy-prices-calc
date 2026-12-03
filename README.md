@@ -26,20 +26,22 @@ tests.html                    engine tests (bill: hand-calculated; simulation: e
 ```
 
 ## Run locally
-ES modules and JSON don't load from `file://`, so serve the folder:
+ES modules and JSON don't load from `file://`, so serve the repo root:
 
 ```
-python -m http.server 8791 --directory energy-calculator
+python -m http.server 8791
 ```
 
 Open http://localhost:8791 and http://localhost:8791/tests.html (tab title shows PASS/FAIL).
 
 ## Deploy
-1. Generate pages with your real domain (canonical links and sitemap need absolute URLs):
-   `python scripts/build_pages.py --site-url https://twojadomena.pl`
-2. Upload the folder to any static host (Cloudflare Pages, Netlify, GitHub Pages, Vercel).
-   `scripts/` and `tests.html` are harmless to upload (robots.txt disallows them) but can be excluded.
-3. Submit `sitemap.xml` in Google Search Console.
+Live domain: **https://kalkulatorpradu.com** (Cloudflare, deployed from the `main` branch; every push redeploys).
+
+1. Pages are generated for that domain (canonical links and sitemap need absolute URLs). After changing data, regenerate with:
+   `python scripts/build_pages.py --site-url https://kalkulatorpradu.com`
+2. Commit and push; Cloudflare deploys automatically. No build command; output directory is the repo root.
+   `scripts/` and `tests.html` are deployed too but harmless (robots.txt disallows them).
+3. Submit `https://kalkulatorpradu.com/sitemap.xml` in Google Search Console.
 
 ## Monetisation hooks
 - Set `LEAD.url` in `js/config.js` to a partner link for solar/battery quotes. Until then the simulator shows a dashed placeholder. The link gets `rel="sponsored"`.
@@ -100,5 +102,5 @@ Open http://localhost:8791 and http://localhost:8791/tests.html (tab title shows
 1. Copy `js/data/tariffs-2026.json` to `tariffs-2027.json` and update it: `YEAR_LABEL`, `NATIONAL` (OZE 2027: 6.40 zł/MWh announced; cogeneration and capacity fee per URE/ME notices), each distributor from its "stawki brutto" sheet, each seller from its URE decision on bip.ure.gov.pl.
 2. Point the loader `js/data/tariffs-2026.js` (rename to -2027) and `scripts/build_pages.py` (`DATA` path, `YEAR`) at the new file.
 3. Refresh prices: `python scripts/fetch_prices.py` (takes the last 12 full months).
-4. Regenerate pages: `python scripts/build_pages.py --site-url https://twojadomena.pl`.
+4. Regenerate pages: `python scripts/build_pages.py --site-url https://kalkulatorpradu.com`.
 5. Open tests.html; update the hand-calculated expectations in the first block.
