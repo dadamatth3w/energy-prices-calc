@@ -124,7 +124,7 @@ def seller_note(dso_key):
 
 
 # ---------------------------------------------------------------- templates
-def page(*, title, description, path, body, site, crumbs, faq=None):
+def page(*, title, description, path, body, site, crumbs, faq=None, active="taryfy", og_type="website", extra_ld=None):
     canonical = f"{site}/{path}"
     ld = [{
         "@context": "https://schema.org", "@type": "BreadcrumbList",
@@ -135,11 +135,13 @@ def page(*, title, description, path, body, site, crumbs, faq=None):
             "@context": "https://schema.org", "@type": "FAQPage",
             "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq],
         })
-    crumb_html = " › ".join(f'<a href="../{u}">{e(n)}</a>' if i < len(crumbs) - 1 else e(n) for i, (n, u) in enumerate(crumbs))
+    ld += extra_ld or []
+    crumb_html = " › ".join(f'<a href="/{u}">{e(n)}</a>' if i < len(crumbs) - 1 else e(n) for i, (n, u) in enumerate(crumbs))
     faq_html = ""
     if faq:
         faq_html = '<section class="card faq"><h2>Najczęstsze pytania</h2>' + "".join(
             f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq) + "</section>"
+    cur = lambda key: ' aria-current="page"' if key == active else ""
     return f"""<!doctype html>
 <html lang="pl">
 <head>
@@ -148,23 +150,25 @@ def page(*, title, description, path, body, site, crumbs, faq=None):
   <title>{e(title)}</title>
   <meta name="description" content="{e(description)}">
   <link rel="canonical" href="{e(canonical)}">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="{og_type}">
   <meta property="og:locale" content="pl_PL">
   <meta property="og:url" content="{e(canonical)}">
   <meta property="og:title" content="{e(title)}">
   <meta property="og:description" content="{e(description)}">
-  <link rel="stylesheet" href="../css/style.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
   <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
 <body>
   <header class="site-header">
     <div class="wrap">
-      <a class="logo" href="../">⚡ Kalkulator Prądu</a>
+      <a class="logo" href="/">⚡ Kalkulator Prądu</a>
       <nav class="nav">
-        <a href="../">Rachunek za prąd</a>
-        <a href="../symulator-fotowoltaiki">Fotowoltaika i magazyn</a>
-        <a href="../taryfa-dynamiczna">Taryfa dynamiczna</a>
-        <a href="./" aria-current="page">Taryfy {YEAR}</a>
+        <a href="/">Rachunek za prąd</a>
+        <a href="/symulator-fotowoltaiki">Fotowoltaika i magazyn</a>
+        <a href="/taryfa-dynamiczna">Taryfa dynamiczna</a>
+        <a href="/taryfy/"{cur("taryfy")}>Taryfy {YEAR}</a>
+        <a href="/poradniki/"{cur("poradniki")}>Poradniki</a>
       </nav>
     </div>
   </header>
@@ -173,10 +177,18 @@ def page(*, title, description, path, body, site, crumbs, faq=None):
 {body}
 {faq_html}
   </main>
-  <footer class="site-footer"><div class="wrap">Dane taryfowe: {e(DATA["YEAR_LABEL"])}. Strona wygenerowana {date.today():%d.%m.%Y}. Kalkulator nie jest powiązany z żadnym sprzedawcą ani dystrybutorem.</div></footer>
+{footer()}
 </body>
 </html>
 """
+
+
+def footer():
+    """Site-wide footer; the hand-written pages (index.html etc.) carry a copy of the links."""
+    return f"""  <footer class="site-footer"><div class="wrap">
+    <nav class="footer-links"><a href="/o-nas">O nas i metodologia</a><a href="/poradniki/">Poradniki</a><a href="/taryfy/">Taryfy {YEAR}</a><a href="/kontakt">Kontakt</a><a href="/polityka-prywatnosci">Polityka prywatności</a></nav>
+    <p>Dane taryfowe: {e(DATA["YEAR_LABEL"])}. Strona wygenerowana {date.today():%d.%m.%Y}. Serwis nie jest powiązany z żadnym sprzedawcą ani dystrybutorem energii.</p>
+  </div></footer>"""
 
 
 def rates_table(dso_key, tariff):
@@ -277,6 +289,8 @@ def tariff_page(dso_key, tariff, site, examples):
         <li><a href="{dso_key}">Wszystkie taryfy {e(dso["name"])}</a></li>
         <li><a href="../symulator-fotowoltaiki?dso={dso_key}&tariff={tariff}">Czy fotowoltaika z magazynem się opłaci przy taryfie {tariff}?</a></li>
         <li><a href="../taryfa-dynamiczna?dso={dso_key}&tariff={tariff}">Taryfa dynamiczna czy {tariff}?</a></li>
+        <li><a href="/poradniki/g11-czy-g12">G11 czy G12 – próg opłacalności dla każdego dystrybutora</a></li>
+        <li><a href="/poradniki/oplata-abonamentowa-za-prad">Opłata abonamentowa od grudnia 2026 – stawki sprzedawców</a></li>
       </ul>
     </section>"""
     faq = [
@@ -355,6 +369,11 @@ def hub_page(site):
       <li><a href="../">Kalkulator rachunku za prąd</a></li>
       <li><a href="../symulator-fotowoltaiki">Symulator fotowoltaiki i magazynu energii</a></li>
       <li><a href="../taryfa-dynamiczna">Kalkulator taryfy dynamicznej</a></li>
+    </ul></section>
+    <section class="card related"><h2>Poradniki</h2><ul>
+      <li><a href="/poradniki/g11-czy-g12">G11 czy G12 – która taryfa się opłaca?</a></li>
+      <li><a href="/poradniki/oplata-abonamentowa-za-prad">Opłata abonamentowa od grudnia 2026</a></li>
+      <li><a href="/poradniki/ceny-pradu-2027">Ceny prądu 2027 – co już wiadomo</a></li>
     </ul></section>"""
     return page(title=f"Taryfy na prąd {YEAR} – PGE, Tauron, Enea, Energa, Stoen", description=f"Porównanie taryf na prąd {YEAR} dla gospodarstw domowych: stawki za kWh i opłaty stałe u wszystkich dużych dystrybutorów.",
                 path="taryfy/", body=body, site=site, crumbs=[("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/")])
@@ -378,13 +397,25 @@ def main():
             (OUT / f"{slug(dso_key, t)}.html").write_text(tariff_page(dso_key, t, site, examples), encoding="utf-8")
             urls.append(f"taryfy/{slug(dso_key, t)}")
 
+    # Guides and trust pages (scripts/content.py). Imported here so content.py can reuse this module.
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import content
+    (ROOT / "poradniki").mkdir(exist_ok=True)
+    for old in (ROOT / "poradniki").glob("*.html"):
+        old.unlink()
+    for url, file, html_text in content.build(site):
+        file.write_text(html_text, encoding="utf-8")
+        if url != "polityka-prywatnosci":
+            urls.append(url)
+
     today = date.today().isoformat()
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{site}/{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
     (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /scripts/\nDisallow: /tests\nSitemap: {site}/sitemap.xml\n", encoding="utf-8")
     (ROOT / "scripts" / "examples.json").write_text(json.dumps(examples, indent=1), encoding="utf-8")
-    print(f"generated {len(urls) - 3} pages, {len(examples)} reference bills, sitemap with {len(urls)} URLs (site: {site})")
+    print(f"generated {len(list(OUT.glob('*.html'))) + len(list((ROOT / 'poradniki').glob('*.html'))) + 3} pages, {len(examples)} reference bills, sitemap with {len(urls)} URLs (site: {site})")
 
 
 if __name__ == "__main__":

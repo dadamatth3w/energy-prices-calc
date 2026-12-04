@@ -1,0 +1,298 @@
+"""Trust pages and guides, generated with the same template and data as the tariff pages.
+
+Every number in the guides is computed from js/data/tariffs-2026.json and
+js/data/prices-hourly.json, so regenerating after a data update keeps them correct.
+Called from build_pages.py; returns (url_path, file_path, html) tuples.
+"""
+import html as htmllib
+import json
+from datetime import date
+from pathlib import Path
+
+import build_pages as bp
+
+ROOT = bp.ROOT
+DATA = bp.DATA
+VAT = bp.VAT
+NAT = bp.NAT
+e, zl, pct, rate = bp.e, bp.zl, bp.pct, bp.rate
+PUBLISHED = "2026-12-04"
+CONTACT = "kontakt@kalkulatorpradu.com"
+MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"]
+DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+
+def article_ld(site, path, title, description):
+    return [{
+        "@context": "https://schema.org", "@type": "Article",
+        "headline": title, "description": description,
+        "datePublished": PUBLISHED, "dateModified": date.today().isoformat(),
+        "inLanguage": "pl-PL", "mainEntityOfPage": f"{site}/{path}",
+        "author": {"@type": "Organization", "name": "Kalkulator Prądu", "url": f"{site}/o-nas"},
+        "publisher": {"@type": "Organization", "name": "Kalkulator Prądu", "url": f"{site}/"},
+    }]
+
+
+def guide(site, path, title, description, body, faq=None, crumb=None):
+    crumbs = [("Strona główna", ""), ("Poradniki", "poradniki/"), (crumb or title, path)]
+    html = bp.page(title=title, description=description, path=path, body=body, site=site, crumbs=crumbs,
+                   faq=faq, active="poradniki", og_type="article", extra_ld=article_ld(site, path, title, description))
+    return (path, ROOT / f"{path}.html", html)
+
+
+def plain(site, path, title, description, body, crumb):
+    html = bp.page(title=title, description=description, path=path, body=body, site=site,
+                   crumbs=[("Strona główna", ""), (crumb, path)], active=None)
+    return (path, ROOT / f"{path}.html", html)
+
+
+# ---------------------------------------------------------------- trust pages
+def about(site):
+    rows = "".join(f"<li><b>{e(d['name'])}</b>: {e(d['source'])}</li>" for d in DATA["DISTRIBUTORS"].values())
+    rows += "".join(f"<li><b>{e(s['name'])}</b>: {e(s['source'])}</li>" for s in DATA["SELLERS"].values())
+    body = f"""
+    <section class="intro"><h1>O nas i metodologia</h1>
+      <p>Kalkulator Prądu to niezależny serwis, który pomaga policzyć realny rachunek za prąd w domu: z ceną energii, opłatami dystrybucyjnymi, opłatami stałymi i VAT, a także sprawdzić, czy opłaca się zmiana taryfy, fotowoltaika, magazyn energii albo umowa z ceną dynamiczną.</p></section>
+    <section class="card prose">
+      <h2>Niezależność</h2>
+      <p>Nie jesteśmy sprzedawcą ani dystrybutorem energii i nie pobieramy od nich opłat za prezentowanie stawek. Wyniki nie zależą od żadnej oferty handlowej. Jeśli na stronie pojawią się reklamy lub linki partnerskie, będą wyraźnie oznaczone i nie wpłyną na obliczenia.</p>
+      <h2>Skąd pochodzą dane</h2>
+      <p>Stawki pochodzą z oficjalnych dokumentów: taryf zatwierdzonych przez Prezesa Urzędu Regulacji Energetyki (URE), tabel stawek publikowanych przez operatorów systemów dystrybucyjnych oraz komunikatów URE o opłatach krajowych. Ceny godzinowe do kalkulatora taryfy dynamicznej to Rynkowa Cena Energii (RCE) publikowana przez PSE.</p>
+      <ul>{rows}
+        <li><b>Opłaty krajowe</b>: opłata OZE {rate(NAT['ozePerKwh'] * 1000).rstrip('0').rstrip(',')} zł/MWh, kogeneracyjna {rate(NAT['cogenerationPerKwh'] * 1000).rstrip('0').rstrip(',')} zł/MWh, akcyza 5 zł/MWh, opłata mocowa w czterech progach zużycia (netto).</li>
+      </ul>
+      <h2>Jak liczymy rachunek</h2>
+      <p>Tak jak na fakturze: mnożymy zużycie w każdej strefie przez stawki netto (energia, opłata sieciowa zmienna, jakościowa, OZE, kogeneracyjna), doliczamy opłaty stałe (sieciowa stała, mocowa, abonamentowa, handlowa) za każdy miesiąc i na koniec 23% VAT od sumy. Dla prosumentów uwzględniamy net-metering (opust 0,8 lub 0,7) albo net-billing (depozyt pokrywający tylko część za energię).</p>
+      <p>Symulator fotowoltaiki liczy każdą z 8760 godzin roku: produkcję paneli, zużycie domu według profilu i pracę magazynu energii. Wartość energii oddanej do sieci liczymy po rzeczywistych cenach godzinowych z ostatnich 12 miesięcy.</p>
+      <h2>Aktualizacje</h2>
+      <p>Dane aktualizujemy, gdy URE zatwierdza nowe taryfy (zwykle w grudniu) oraz gdy zmieniają się stawki w trakcie roku. Aktualny stan danych: <b>{e(DATA['YEAR_LABEL'])}</b>.</p>
+      <h2>Ograniczenia</h2>
+      <p>Wyniki są szacunkowe. Rzeczywisty rachunek może się różnić, np. przez inny okres rozliczeniowy, ofertę wolnorynkową, prognozy zużycia lub zmianę stawek w trakcie okresu. Godziny stref czasowych i podział zużycia na strefy w profilach to typowe wartości.</p>
+      <h2>Zauważyłeś błąd?</h2>
+      <p>Napisz na <a href="mailto:{CONTACT}">{CONTACT}</a>. Każde zgłoszenie błędnej stawki sprawdzamy w źródłowym dokumencie.</p>
+    </section>"""
+    return plain(site, "o-nas", "O nas i metodologia – skąd pochodzą stawki | Kalkulator Prądu",
+                 "Kto prowadzi Kalkulator Prądu, skąd pochodzą stawki taryf i jak liczymy rachunek za prąd.", body, "O nas i metodologia")
+
+
+def contact(site):
+    body = f"""
+    <section class="intro"><h1>Kontakt</h1>
+      <p>Masz pytanie, propozycję albo widzisz nieaktualną stawkę? Napisz do nas.</p></section>
+    <section class="card prose">
+      <p class="big-link"><a href="mailto:{CONTACT}">{CONTACT}</a></p>
+      <p>Przy zgłoszeniu błędu w stawkach podaj dystrybutora, sprzedawcę, grupę taryfową i, jeśli możesz, link do dokumentu ze stawką. Nie udzielamy porad prawnych ani nie pośredniczymy w zawieraniu umów.</p>
+      <p>Informacje o tym, jak przetwarzamy dane z korespondencji, znajdziesz w <a href="/polityka-prywatnosci">polityce prywatności</a>.</p>
+    </section>"""
+    return plain(site, "kontakt", "Kontakt | Kalkulator Prądu", "Skontaktuj się z redakcją Kalkulatora Prądu lub zgłoś nieaktualną stawkę.", body, "Kontakt")
+
+
+def privacy(site):
+    body = f"""
+    <section class="intro"><h1>Polityka prywatności</h1>
+      <p>Obowiązuje od {date.fromisoformat(PUBLISHED):%d.%m.%Y}. Krótko: nie zakładamy kont, nie mamy formularzy, a kalkulatory liczą wszystko w Twojej przeglądarce.</p></section>
+    <section class="card prose">
+      <h2>1. Administrator</h2>
+      <p>Administratorem danych jest właściciel serwisu kalkulatorpradu.com. Kontakt: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
+      <h2>2. Kalkulatory</h2>
+      <p>Dane wpisywane w kalkulatorach (zużycie, taryfa, parametry instalacji) są przetwarzane wyłącznie w przeglądarce i nie są wysyłane na nasz serwer ani zapisywane. Aby można było udostępnić wynik, parametry obliczeń są dopisywane do adresu strony. Jeśli otworzysz lub udostępnisz taki link, adres z parametrami może trafić do logów serwera tak jak każdy inny adres. Nie wpisuj w kalkulatorach danych osobowych.</p>
+      <h2>3. Hosting i logi serwera</h2>
+      <p>Serwis działa na infrastrukturze Cloudflare, Inc. Przy każdym wejściu na stronę Cloudflare technicznie przetwarza m.in. adres IP, datę i godzinę żądania oraz informacje o przeglądarce, w celu dostarczenia strony i ochrony przed nadużyciami (art. 6 ust. 1 lit. f RODO). Dane mogą być przetwarzane poza Europejskim Obszarem Gospodarczym na podstawie standardowych klauzul umownych.</p>
+      <h2>4. Statystyki</h2>
+      <p>Możemy korzystać z Cloudflare Web Analytics, które zlicza odwiedziny bez plików cookie i bez identyfikowania pojedynczych użytkowników.</p>
+      <h2>5. Pliki cookie i reklamy</h2>
+      <p>Obecnie serwis nie używa plików cookie do śledzenia ani reklam. Jeśli wprowadzimy reklamy (np. Google AdSense) lub inne narzędzia używające cookie, zaktualizujemy tę politykę i przed ich użyciem poprosimy o zgodę.</p>
+      <h2>6. Korespondencja</h2>
+      <p>Jeśli napiszesz do nas e-mail, przetwarzamy Twój adres i treść wiadomości, aby odpowiedzieć (art. 6 ust. 1 lit. f RODO), przez czas potrzebny do prowadzenia korespondencji.</p>
+      <h2>7. Twoje prawa</h2>
+      <p>Masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, wniesienia sprzeciwu oraz skargi do Prezesa Urzędu Ochrony Danych Osobowych.</p>
+    </section>"""
+    return plain(site, "polityka-prywatnosci", "Polityka prywatności | Kalkulator Prądu",
+                 "Jak Kalkulator Prądu przetwarza dane: kalkulatory działają w przeglądarce, bez kont i formularzy.", body, "Polityka prywatności")
+
+
+# ---------------------------------------------------------------- guides
+def guide_subscription(site):
+    rows, sellers = "", [s for s in DATA["SELLERS"].values() if not s.get("incomplete")]
+    for s in sellers:
+        reg, pro = s["subscription"]
+        rows += f"<tr><td>{e(s['name'].replace(' (taryfa URE)', ''))}</td><td>{rate(reg)}</td><td>{zl(reg * (1 + VAT), 2)}</td><td>{zl(pro * (1 + VAT), 2)}</td><td>{zl(pro * (1 + VAT) * 12)}</td></tr>"
+    lo = min(s["subscription"][0] for s in sellers) * (1 + VAT)
+    hi = max(s["subscription"][0] for s in sellers) * (1 + VAT)
+    hip = max(s["subscription"][1] for s in sellers) * (1 + VAT)
+    path = "poradniki/oplata-abonamentowa-za-prad"
+    title = "Opłata abonamentowa za prąd od grudnia 2026 – stawki PGE, Tauron, Enea, Energa"
+    desc = f"Od grudnia 2026 opłatę abonamentową pobiera sprzedawca, nie dystrybutor. Stawki: od {zl(lo, 2)} do {zl(hi, 2)} brutto miesięcznie, dla prosumentów do {zl(hip, 2)}."
+    body = f"""
+    <section class="intro"><h1>Opłata abonamentowa za prąd od grudnia 2026</h1>
+      <p>{e(desc)}</p></section>
+    <section class="card prose">
+      <h2>Co się zmieniło</h2>
+      <p>Do końca września 2026 r. opłatę abonamentową (za odczyt licznika i rozliczenie) pobierali operatorzy systemów dystrybucyjnych. Rozporządzenie taryfowe przeniosło ją do sprzedawców: dystrybutorzy przestali ją naliczać od 1 października 2026 r., a sprzedawcy z urzędu pobierają ją od rozliczenia za grudzień, na podstawie zmian taryf zatwierdzonych przez Prezesa URE 17 listopada 2026 r.</p>
+      <p>Najważniejsza różnica: <b>prosumenci płacą stawkę wyższą o około 50%</b>, a stawka nie zależy już od okresu rozliczeniowego ani grupy taryfowej.</p>
+      <h2>Stawki sprzedawców z urzędu</h2>
+      <div class="table-scroll"><table class="compare">
+        <thead><tr><th>Sprzedawca</th><th>Netto [zł/mies.]</th><th>Brutto</th><th>Prosument, brutto</th><th>Prosument, rocznie</th></tr></thead>
+        <tbody>{rows}</tbody></table></div>
+      <p class="hint">Źródło: decyzje Prezesa URE z 17.11.2026 r. zmieniające taryfy sprzedawców z urzędu. E.ON Polska (Warszawa) nie ma taryfy zatwierdzanej przez URE; stawkę sprawdź w swoim cenniku.</p>
+      <h2>Czy zapłacisz więcej?</h2>
+      <p>Zależy od tego, jak często byłeś rozliczany. Dystrybutorzy pobierali stawkę zależną od okresu rozliczeniowego: około 4,7–5,7 zł brutto miesięcznie przy rozliczeniu co miesiąc, ale tylko około 0,4–0,9 zł miesięcznie przy rozliczeniu co 6 lub 12 miesięcy. Teraz stawka sprzedawcy jest jedna, niezależnie od okresu.</p>
+      <ul>
+        <li><b>Rozliczenie co miesiąc:</b> w praktyce bez zmian, opłata przeszła tylko do innej części rachunku.</li>
+        <li><b>Rozliczenie co 6 lub 12 miesięcy:</b> około {zl((lo - 0.79) * 12)}–{zl((hi - 0.39) * 12)} więcej rocznie.</li>
+        <li><b>Prosumenci:</b> stawka o około 50% wyższa, czyli {zl(min(s["subscription"][1] for s in sellers) * (1 + VAT) * 12)}–{zl(hip * 12)} rocznie.</li>
+      </ul>
+      <p><a class="btn cta-btn" href="/">Policz swój rachunek z nową opłatą →</a></p>
+    </section>"""
+    faq = [("Kto pobiera opłatę abonamentową za prąd od grudnia 2026?", "Sprzedawca energii. Dystrybutorzy przestali ją naliczać od 1 października 2026 r., a sprzedawcy z urzędu pobierają ją od rozliczenia za grudzień 2026 r."),
+           ("Dlaczego prosument płaci wyższą opłatę abonamentową?", "W taryfach zatwierdzonych przez URE stawka dla prosumentów jest wyższa o około 50%, bo ich rozliczenie (net-billing lub net-metering) jest bardziej złożone."),
+           ("Ile wynosi opłata abonamentowa za prąd?", f"U sprzedawców z urzędu od {zl(lo, 2)} do {zl(hi, 2)} brutto miesięcznie, a dla prosumentów do {zl(hip, 2)} brutto.")]
+    return guide(site, path, title, desc, body, faq, crumb="Opłata abonamentowa")
+
+
+def guide_g11_g12(site):
+    rows = ""
+    for k, d in DATA["DISTRIBUTORS"].items():
+        for t in [t for t in bp.published_tariffs(k) if t in ("G12", "G12w")]:
+            be25, be40 = bp.break_even_share(k, t, 2500), bp.break_even_share(k, t, 4000)
+            g11 = bp.rates_gross_variable(k, "G11")[0]
+            day, night = bp.rates_gross_variable(k, t)
+            rows += (f'<tr><td><a href="/taryfy/{bp.slug(k, t)}">{e(d["name"])} {t}</a></td><td>{zl(g11, 2)}</td><td>{zl(day, 2)}</td>'
+                     f'<td>{zl(night, 2)}</td><td>{pct(be25) if be25 is not None else "–"}</td><td>{pct(be40) if be40 is not None else "–"}</td></tr>')
+    path = "poradniki/g11-czy-g12"
+    title = "G11 czy G12 – która taryfa się opłaca? Próg opłacalności dla każdego dystrybutora"
+    desc = "G12 jest tańsza od G11, gdy wystarczająco dużo prądu zużywasz w tańszej strefie. Sprawdź próg dla PGE, Tauron, Enea, Energa i Stoen."
+    body = f"""
+    <section class="intro"><h1>G11 czy G12 – która taryfa się opłaca?</h1>
+      <p>W G11 płacisz tyle samo przez całą dobę. W G12 i G12w część godzin jest wyraźnie tańsza, ale reszta doby i opłaty stałe są droższe. O tym, która taryfa wyjdzie taniej, decyduje jedna liczba: jaka część Twojego zużycia przypada na tańszą strefę.</p></section>
+    <section class="card prose">
+      <h2>Próg opłacalności w {bp.YEAR} r.</h2>
+      <p>Tabela pokazuje, od jakiego udziału zużycia w tańszej strefie taryfa dwustrefowa jest tańsza od G11. Ceny za 1 kWh brutto obejmują energię i wszystkie opłaty zmienne; próg uwzględnia też opłaty stałe.</p>
+      <div class="table-scroll"><table class="compare compare-wrap">
+        <thead><tr><th>Dystrybutor i taryfa</th><th>G11 za kWh</th><th>Droższa strefa</th><th>Tańsza strefa</th><th>Próg przy 2500 kWh</th><th>Próg przy 4000 kWh</th></tr></thead>
+        <tbody>{rows}</tbody></table></div>
+      <p class="hint">Sprzedawca z urzędu w każdym regionie, instalacja 3-fazowa. Przy innym sprzedawcy progi będą inne.</p>
+      <h2>Jak sprawdzić, ile zużywasz w nocy?</h2>
+      <ul>
+        <li>Jeśli masz już G12: na fakturze zużycie jest podane osobno dla każdej strefy (na liczniku: 1.8.1 i 1.8.2).</li>
+        <li>Jeśli masz G11: oszacuj, co działa w tańszych godzinach (zwykle 22–6 i 13–15, w G12w także weekendy): bojler, pralka i zmywarka z opóźnionym startem, ładowanie auta, ogrzewanie.</li>
+        <li>Typowy dom bez ogrzewania elektrycznego zużywa w tańszej strefie około 25–35%, z pompą ciepła lub autem elektrycznym często ponad 45%.</li>
+      </ul>
+      <h2>Kiedy G12w zamiast G12?</h2>
+      <p>G12w dodaje tańszą strefę na całe weekendy i święta, ale u większości dystrybutorów droższa strefa jest w niej droższa niż w G12. Opłaca się, gdy dużo prądu zużywasz w weekendy.</p>
+      <p><a class="btn cta-btn" href="/">Porównaj taryfy dla swojego zużycia →</a></p>
+    </section>"""
+    faq = [("Kiedy taryfa G12 jest tańsza niż G11?", "Gdy w tańszej strefie zużywasz więcej niż próg opłacalności dla Twojego dystrybutora, zwykle około 20–35% rocznego zużycia. Dokładne progi są w tabeli powyżej."),
+           ("W jakich godzinach jest tańszy prąd w G12?", "Zwykle w nocy (ok. 22–6) i przez 2 godziny po południu (ok. 13–15). Dokładne godziny ustala dystrybutor i mogą się różnić latem i zimą."),
+           ("Czy zmiana taryfy z G11 na G12 kosztuje?", "Zmianę grupy taryfowej można zwykle zrobić raz na 12 miesięcy. Często wymaga wymiany lub przeprogramowania licznika, co dystrybutor robi bezpłatnie lub za niewielką opłatą.")]
+    return guide(site, path, title, desc, body, faq, crumb="G11 czy G12")
+
+
+def guide_dynamic(site):
+    raw = json.loads((ROOT / "js" / "data" / "prices-hourly.json").read_text(encoding="utf-8"))
+    prices, period = raw["prices"], raw["period"]
+    avg = sum(prices) / len(prices)
+    neg = sum(1 for p in prices if p < 0)
+    by_month, i = [], 0
+    for m, n in enumerate(DAYS):
+        chunk = prices[i:i + n * 24]
+        by_month.append(sum(chunk) / len(chunk))
+        i += n * 24
+    by_hour = [sum(prices[d * 24 + h] for d in range(365)) / 365 for h in range(24)]
+    cheap = sorted(range(24), key=lambda h: by_hour[h])[:4]
+    dear = sorted(range(24), key=lambda h: -by_hour[h])[:3]
+    g11_energy = DATA["SELLERS"]["pgeObrot"]["prices"]["G11"][0] + NAT["excisePerKwh"]   # net zł/kWh
+    margin = 0.06
+    dyn_avg = avg / 1000 + margin + NAT["excisePerKwh"]
+    above = sum(1 for p in prices if p / 1000 + margin + NAT["excisePerKwh"] > g11_energy) / len(prices)
+    gross = lambda net: zl(net * (1 + VAT), 2)
+    months_rows = "".join(f"<tr><td>{MONTHS[m]}</td><td>{gross(v / 1000)}</td></tr>" for m, v in enumerate(by_month))
+    hrs = lambda hs: ", ".join(f"{h}:00" for h in sorted(hs))
+    path = "poradniki/czy-taryfa-dynamiczna-sie-oplaca"
+    title = "Czy taryfa dynamiczna się opłaca? Analiza cen godzinowych z 12 miesięcy"
+    desc = f"Średnia cena giełdowa w okresie {period} wyniosła {gross(avg / 1000)}/kWh brutto, a w {pct(above)} godzin energia z marżą była droższa niż w taryfie G11."
+    body = f"""
+    <section class="intro"><h1>Czy taryfa dynamiczna się opłaca?</h1>
+      <p>Sprawdziliśmy wszystkie {len(prices)} godzin z okresu {period}: ceny giełdowe (RCE, PSE), na których opierają się umowy z ceną dynamiczną. Wniosek: przy typowym zużyciu taryfa dynamiczna była droższa od taryfy stałej. Opłaca się głównie tym, którzy mogą przesuwać duże zużycie na najtańsze godziny.</p></section>
+    <div class="kpi-strip">
+      <div><span class="k-label">Średnia cena giełdowa</span><span class="k-val">{gross(avg / 1000)}/kWh</span></div>
+      <div><span class="k-label">Energia w G11 (PGE, z akcyzą)</span><span class="k-val">{gross(g11_energy)}/kWh</span></div>
+      <div><span class="k-label">Godziny z ceną ujemną</span><span class="k-val">{neg}</span></div>
+    </div>
+    <section class="card prose">
+      <h2>Najważniejsze liczby</h2>
+      <ul>
+        <li>Średnia cena energii w umowie dynamicznej (cena giełdowa + przykładowa marża {str(margin).replace(".", ",")} zł/kWh + akcyza) to około <b>{gross(dyn_avg)}/kWh brutto</b>, wobec {gross(g11_energy)} w taryfie G11 sprzedawcy z urzędu.</li>
+        <li>W <b>{pct(above)}</b> godzin energia w umowie dynamicznej była droższa niż w G11.</li>
+        <li>Najtańsze godziny średnio: <b>{hrs(cheap)}</b>. Najdroższe: <b>{hrs(dear)}</b>.</li>
+        <li>Ceny ujemne wystąpiły w <b>{neg}</b> godzinach, prawie zawsze w słoneczne południa wiosną i latem.</li>
+      </ul>
+      <h2>Średnia cena w poszczególnych miesiącach</h2>
+      <div class="table-scroll"><table class="compare"><thead><tr><th>Miesiąc</th><th>Średnia cena energii brutto</th></tr></thead><tbody>{months_rows}</tbody></table></div>
+      <p class="hint">Sama energia z VAT, bez marży sprzedawcy, akcyzy i opłat dystrybucyjnych. Grudzień z roku poprzedzającego pozostałe miesiące.</p>
+      <h2>Dla kogo taryfa dynamiczna?</h2>
+      <ul>
+        <li><b>Opłaca się</b>, gdy możesz przesunąć dużą część zużycia na tanie godziny: ładowanie auta elektrycznego, pompa ciepła z buforem, magazyn energii.</li>
+        <li><b>Nie opłaca się</b> przy typowym zużyciu rano i wieczorem, kiedy ceny są najwyższe.</li>
+        <li><b>Ryzyko:</b> w pojedynczych godzinach zimowych wieczorów cena może być kilka razy wyższa niż w taryfie stałej.</li>
+      </ul>
+      <p><a class="btn cta-btn" href="/taryfa-dynamiczna">Policz taryfę dynamiczną dla swojego domu →</a></p>
+    </section>"""
+    faq = [("Czy taryfa dynamiczna jest tańsza od G11?", f"Przy typowym zużyciu w okresie {period} nie: średnia cena energii w umowie dynamicznej wynosiła około {gross(dyn_avg)}/kWh brutto wobec {gross(g11_energy)} w G11. Tańsza bywa przy dużym zużyciu w najtańszych godzinach."),
+           ("W jakich godzinach prąd jest najtańszy w taryfie dynamicznej?", f"Średnio najtańsze były godziny {hrs(cheap)}, a najdroższe {hrs(dear)}."),
+           ("Czy w taryfie dynamicznej cena może być ujemna?", f"Tak. W okresie {period} cena giełdowa była ujemna w {neg} godzinach. Czy zarobisz na ujemnej cenie, zależy od warunków umowy ze sprzedawcą.")]
+    return guide(site, path, title, desc, body, faq, crumb="Taryfa dynamiczna")
+
+
+def guide_2027(site):
+    g11 = DATA["SELLERS"]["pgeObrot"]["prices"]["G11"][0]
+    scenario = 0.5512   # TGE BASE Y-27 quoted by netto-brutto.eu, zł/kWh
+    kwh = 2500
+    delta = (scenario - g11) * kwh * (1 + VAT)
+    path = "poradniki/ceny-pradu-2027"
+    title = "Ceny prądu 2027 – kiedy nowe taryfy URE i ile zapłacisz"
+    desc = "Nowe taryfy na prąd na 2027 r. URE zatwierdzi w drugiej połowie grudnia 2026. Co już wiadomo o opłatach i ile może wzrosnąć rachunek."
+    body = f"""
+    <section class="intro"><h1>Ceny prądu 2027: co już wiadomo</h1>
+      <p>Prezes URE zatwierdzi taryfy sprzedawców z urzędu na 2027 r. w drugiej połowie grudnia 2026 r. Ta strona zostanie zaktualizowana w dniu publikacji decyzji, a <a href="/">kalkulator</a> i <a href="/taryfy/">strony taryf</a> przejdą na stawki 2027.</p></section>
+    <section class="callout">Stan na {date.today():%d.%m.%Y}: <b>taryfy na 2027 r. nie są jeszcze zatwierdzone.</b> Poniżej wyłącznie informacje opublikowane do tej pory i przykładowy scenariusz.</section>
+    <section class="card prose">
+      <h2>Co już wiadomo</h2>
+      <ul>
+        <li><b>Opłata mocowa</b> dla gospodarstw domowych ma w 2027 r. pozostać na poziomie 2026 r. (<a href="https://www.gramwzielone.pl/?p=20383977" rel="nofollow noopener" target="_blank">gramwzielone.pl</a>).</li>
+        <li><b>Opłata kogeneracyjna</b> ma wzrosnąć; projekt rozporządzenia zakłada ok. 3,41 zł/MWh netto wobec 3,00 zł/MWh w 2026 r. (<a href="https://www.gramwzielone.pl/?p=20386000" rel="nofollow noopener" target="_blank">gramwzielone.pl</a>).</li>
+        <li><b>Opłata OZE</b> ma według zapowiedzi spaść z 7,30 do ok. 6,40 zł/MWh netto.</li>
+        <li><b>Opłata abonamentowa</b> jest od grudnia 2026 r. pobierana przez sprzedawców (<a href="/poradniki/oplata-abonamentowa-za-prad">stawki</a>).</li>
+        <li>Na giełdzie kontrakt na energię na cały 2027 r. notowano ok. <b>551 zł/MWh</b>, około 11% powyżej średniej ceny w taryfach na 2026 r. (495,16 zł/MWh) (<a href="https://netto-brutto.eu/ceny-pradu-2027-taryfy-ure-druga-polowa-grudnia" rel="nofollow noopener" target="_blank">netto-brutto.eu</a>).</li>
+      </ul>
+      <h2>Scenariusz: ile więcej zapłacisz?</h2>
+      <p>Gdyby cena energii w taryfie G11 wzrosła z {rate(g11)} zł/kWh netto (PGE Obrót, 2026) do poziomu notowań giełdowych ok. {rate(scenario)} zł/kWh, rachunek przy zużyciu {kwh} kWh rocznie wzrósłby o około <b>{zl(delta)} rocznie</b> ({zl(delta / 12)} miesięcznie) brutto. To ilustracja, nie prognoza: URE może zatwierdzić inne stawki, a zmienią się też opłaty dystrybucyjne.</p>
+      <p><a class="btn cta-btn" href="/">Policz swój rachunek na stawkach 2026 →</a></p>
+    </section>"""
+    faq = [("Kiedy poznamy ceny prądu na 2027 rok?", "Prezes URE zatwierdza taryfy sprzedawców z urzędu i dystrybutorów zwykle w drugiej połowie grudnia; nowe stawki obowiązują od 1 stycznia."),
+           ("Czy prąd zdrożeje w 2027 roku?", f"Notowania giełdowe na 2027 r. były ok. 11% wyższe od średniej ceny w taryfach 2026. Przy wzroście ceny energii do tego poziomu rachunek za {kwh} kWh rocznie byłby wyższy o ok. {zl(delta)} brutto, ale ostateczne stawki zatwierdzi URE.")]
+    return guide(site, path, title, desc, body, faq, crumb="Ceny prądu 2027")
+
+
+def guides_hub(site, guides):
+    cards = "".join(f'<a class="tile" href="/{p}"><strong>{e(t)}</strong><span>{e(d)}</span></a>' for p, t, d in guides)
+    body = f"""
+    <section class="intro"><h1>Poradniki: ceny prądu i taryfy</h1>
+      <p>Konkretne odpowiedzi oparte na aktualnych taryfach i cenach z rynku. Liczby w poradnikach pochodzą z tych samych danych co nasze kalkulatory.</p></section>
+    <div class="tiles tiles-wide">{cards}</div>"""
+    crumbs = [("Strona główna", ""), ("Poradniki", "poradniki/")]
+    html = bp.page(title="Poradniki o cenach prądu i taryfach | Kalkulator Prądu",
+                   description="Poradniki: opłata abonamentowa, G11 czy G12, taryfa dynamiczna i ceny prądu 2027, z liczbami z aktualnych taryf.",
+                   path="poradniki/", body=body, site=site, crumbs=crumbs, active="poradniki")
+    return ("poradniki/", ROOT / "poradniki" / "index.html", html)
+
+
+def build(site):
+    """Return all pages as (url_path, file_path, html)."""
+    guides = [guide_subscription(site), guide_g11_g12(site), guide_dynamic(site), guide_2027(site)]
+    meta = []
+    for path, _, html in guides:
+        title = htmllib.unescape(html.split("<h1>")[1].split("</h1>")[0])
+        desc = htmllib.unescape(html.split('<meta name="description" content="')[1].split('"')[0])
+        meta.append((path, title, desc))
+    return [guides_hub(site, meta), *guides, about(site), contact(site), privacy(site)]

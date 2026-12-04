@@ -11,7 +11,20 @@
   <meta property="og:url" content="https://kalkulatorpradu.com/">
   <meta property="og:title" content="Kalkulator rachunku za prąd 2026 – PGE, Tauron, Enea, Energa, Stoen">
   <meta property="og:description" content="Policz rachunek za prąd dla swojego dystrybutora i taryfy. Net-billing, net-metering i porównanie taryf G11, G12, G12w, G13.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+    {"@type":"WebSite","@id":"https://kalkulatorpradu.com/#website","url":"https://kalkulatorpradu.com/","name":"Kalkulator Prądu","inLanguage":"pl-PL"},
+    {"@type":"Organization","@id":"https://kalkulatorpradu.com/#org","name":"Kalkulator Prądu","url":"https://kalkulatorpradu.com/","logo":"https://kalkulatorpradu.com/favicon.svg","email":"kontakt@kalkulatorpradu.com"},
+    {"@type":"WebApplication","name":"Kalkulator rachunku za prąd","url":"https://kalkulatorpradu.com/","applicationCategory":"FinanceApplication","operatingSystem":"Any","inLanguage":"pl-PL","offers":{"@type":"Offer","price":"0","priceCurrency":"PLN"},"publisher":{"@id":"https://kalkulatorpradu.com/#org"}},
+    {"@type":"FAQPage","mainEntity":[
+      {"@type":"Question","name":"Skąd pochodzą stawki?","acceptedAnswer":{"@type":"Answer","text":"Ceny energii pochodzą z taryf sprzedawców zatwierdzonych przez Prezesa URE na 2026 rok (z decyzjami z 17 listopada 2026, które przeniosły opłatę abonamentową do sprzedawców). Stawki dystrybucyjne pochodzą z taryf poszczególnych operatorów."}},
+      {"@type":"Question","name":"Dlaczego prosument płaci wyższą opłatę abonamentową?","acceptedAnswer":{"@type":"Answer","text":"Od grudnia 2026 opłatę abonamentową pobiera sprzedawca, a nie dystrybutor. W taryfach zatwierdzonych przez URE stawka dla prosumentów jest o około 50% wyższa niż dla pozostałych odbiorców."}},
+      {"@type":"Question","name":"Net-billing: co pokrywa depozyt?","acceptedAnswer":{"@type":"Answer","text":"Depozyt prosumencki pokrywa tylko część rachunku za samą energię. Opłaty dystrybucyjne płacisz w całości od energii pobranej z sieci. Niewykorzystany depozyt przechodzi na kolejne miesiące (do 12 miesięcy), a część nadwyżki może zostać zwrócona."}},
+      {"@type":"Question","name":"Net-metering: jak działa opust?","acceptedAnswer":{"@type":"Answer","text":"Za każdą kWh oddaną do sieci możesz odebrać 0,8 kWh (instalacje do 10 kW) lub 0,7 kWh (10–50 kW) bez opłat za energię i bez opłat dystrybucyjnych zależnych od zużycia. Opłaty stałe płacisz normalnie."}},
+      {"@type":"Question","name":"Opłata mocowa","acceptedAnswer":{"@type":"Answer","text":"Opłata mocowa dla gospodarstw domowych to stała kwota miesięczna zależna od rocznego zużycia: poniżej 500 kWh, 500–1200 kWh, 1200–2800 kWh i powyżej 2800 kWh."}}
+    ]}
+  ]}</script>
 </head>
 <body>
   <header class="site-header">
@@ -22,13 +35,14 @@
         <a href="symulator-fotowoltaiki">Fotowoltaika i magazyn</a>
         <a href="taryfa-dynamiczna">Taryfa dynamiczna</a>
         <a href="taryfy/">Taryfy 2026</a>
+        <a href="poradniki/">Poradniki</a>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
     <section class="intro">
-      <h1>Ile naprawdę zapłacisz za prąd?</h1>
+      <h1>Kalkulator prądu 2026: ile naprawdę zapłacisz?</h1>
       <p>Wybierz dystrybutora i taryfę, wpisz zużycie z rachunku lub licznika. Ceny energii i opłaty dystrybucyjne uzupełnią się automatycznie według taryf zatwierdzonych przez URE. Masz fotowoltaikę? Policzymy też net-billing lub net-metering.</p>
     </section>
 
@@ -190,6 +204,17 @@
       </section>
     </div>
 
+    <section class="home-links">
+      <h2>Stawki i poradniki</h2>
+      <div class="tiles tiles-wide">
+        <a class="tile" href="taryfy/"><strong>Taryfy na prąd 2026</strong><span>Stawki PGE, Tauron, Enea, Energa i Stoen dla G11, G12, G12w, G12n, G12r i G13.</span></a>
+        <a class="tile" href="poradniki/g11-czy-g12"><strong>G11 czy G12?</strong><span>Od jakiego zużycia w nocy taryfa dwustrefowa jest tańsza – próg dla każdego dystrybutora.</span></a>
+        <a class="tile" href="poradniki/oplata-abonamentowa-za-prad"><strong>Opłata abonamentowa od grudnia 2026</strong><span>Ile pobiera Twój sprzedawca i dlaczego prosumenci płacą więcej.</span></a>
+        <a class="tile" href="poradniki/czy-taryfa-dynamiczna-sie-oplaca"><strong>Czy taryfa dynamiczna się opłaca?</strong><span>Analiza cen godzinowych z ostatnich 12 miesięcy.</span></a>
+        <a class="tile" href="poradniki/ceny-pradu-2027"><strong>Ceny prądu 2027</strong><span>Kiedy nowe taryfy URE i co już wiadomo o opłatach.</span></a>
+      </div>
+    </section>
+
     <section class="card faq">
       <h2>Jak liczymy rachunek?</h2>
       <details><summary>Skąd pochodzą stawki?</summary>
@@ -206,7 +231,10 @@
     </section>
   </main>
 
-  <footer class="site-footer"><div class="wrap">Dane taryfowe: <span id="year-label"></span>. Kalkulator nie jest powiązany z żadnym sprzedawcą ani dystrybutorem.</div></footer>
+  <footer class="site-footer"><div class="wrap">
+    <nav class="footer-links"><a href="/o-nas">O nas i metodologia</a><a href="/poradniki/">Poradniki</a><a href="/taryfy/">Taryfy 2026</a><a href="/kontakt">Kontakt</a><a href="/polityka-prywatnosci">Polityka prywatności</a></nav>
+    <p>Dane taryfowe: <span id="year-label"></span>. Serwis nie jest powiązany z żadnym sprzedawcą ani dystrybutorem energii.</p>
+  </div></footer>
 
   <script type="module" src="js/app.js"></script>
 </body>

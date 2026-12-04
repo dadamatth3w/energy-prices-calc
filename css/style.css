@@ -211,4 +211,20 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 32px
 .related ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .compare a { color: var(--accent); font-weight: 600; }
 
+/* ---------- guides, trust pages, footer ---------- */
+.prose { font-size: 16px; line-height: 1.65; }
+.prose h2 { margin: 22px 0 8px; }
+.prose h2:first-child { margin-top: 0; }
+.prose p { margin: 0 0 12px; }
+.prose ul { padding-left: 20px; margin: 0 0 12px; display: grid; gap: 6px; }
+.prose a:not(.btn) { color: var(--accent); }
+.prose .table-scroll { margin: 8px 0 12px; }
+.big-link { font-size: 22px; font-weight: 700; }
+.tiles-wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.footer-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 8px; }
+.footer-links a { color: var(--text); text-decoration: none; font-weight: 600; }
+.footer-links a:hover { color: var(--accent); }
+.site-footer p { margin: 0; }
+.home-links { margin-bottom: 24px; }
+
 .site-footer { border-top: 1px solid var(--border); padding: 20px 0; color: var(--muted); font-size: 13px; }
