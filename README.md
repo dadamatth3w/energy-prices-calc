@@ -19,6 +19,7 @@ js/economics.js               bills, payback, battery sizes, best tariff with PV
 js/dynamic.js                 dynamic-price bills, load shifting, price statistics
 js/config.js                  affiliate / lead link for installer quotes
 js/*-app.js, js/app.js        page UIs + URL state (shareable links)
+scripts/serve.py              local dev server with Cloudflare-style clean URLs
 scripts/fetch_prices.py       downloads hourly prices from the PSE API
 scripts/build_pages.py        generates taryfy/, sitemap.xml, robots.txt, scripts/examples.json
 tests.html                    engine tests (bill: hand-calculated; simulation: energy balance;
@@ -26,13 +27,18 @@ tests.html                    engine tests (bill: hand-calculated; simulation: e
 ```
 
 ## Run locally
-ES modules and JSON don't load from `file://`, so serve the repo root:
+ES modules and JSON don't load from `file://`, so serve the repo root with the bundled server
+(it serves clean URLs like `/taryfy/tauron-g12` the same way Cloudflare does):
 
 ```
-python -m http.server 8791
+python scripts/serve.py
 ```
 
-Open http://localhost:8791 and http://localhost:8791/tests.html (tab title shows PASS/FAIL).
+Open http://localhost:8791 and http://localhost:8791/tests (tab title shows PASS/FAIL).
+
+## URLs
+Cloudflare serves pages without `.html` and 307-redirects `foo.html` to `foo`. All internal links, canonical tags
+and the sitemap therefore use clean URLs (`/symulator-fotowoltaiki`, `/taryfy/tauron-g12`). Keep new links in that form.
 
 ## Deploy
 Live domain: **https://kalkulatorpradu.com** (Cloudflare, deployed from the `main` branch; every push redeploys).

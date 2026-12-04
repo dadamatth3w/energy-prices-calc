@@ -1,4 +1,4 @@
 User-agent: *
 Disallow: /scripts/
-Disallow: /tests.html
+Disallow: /tests
 Sitemap: https://kalkulatorpradu.com/sitemap.xml

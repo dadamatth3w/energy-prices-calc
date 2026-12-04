@@ -148,6 +148,11 @@ def page(*, title, description, path, body, site, crumbs, faq=None):
   <title>{e(title)}</title>
   <meta name="description" content="{e(description)}">
   <link rel="canonical" href="{e(canonical)}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:url" content="{e(canonical)}">
+  <meta property="og:title" content="{e(title)}">
+  <meta property="og:description" content="{e(description)}">
   <link rel="stylesheet" href="../css/style.css">
   <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
@@ -157,8 +162,8 @@ def page(*, title, description, path, body, site, crumbs, faq=None):
       <a class="logo" href="../">⚡ Kalkulator Prądu</a>
       <nav class="nav">
         <a href="../">Rachunek za prąd</a>
-        <a href="../symulator-fotowoltaiki.html">Fotowoltaika i magazyn</a>
-        <a href="../taryfa-dynamiczna.html">Taryfa dynamiczna</a>
+        <a href="../symulator-fotowoltaiki">Fotowoltaika i magazyn</a>
+        <a href="../taryfa-dynamiczna">Taryfa dynamiczna</a>
         <a href="./" aria-current="page">Taryfy {YEAR}</a>
       </nav>
     </div>
@@ -233,7 +238,7 @@ def tariff_page(dso_key, tariff, site, examples):
     breakdown = "".join(f"<tr><td>{n}</td><td>{zl(b['gross'][k])}</td><td>{pct(b['gross'][k] / b['toPay'])}</td></tr>" for n, k in parts)
     split_txt = ", ".join(f"{z.lower()} {pct(s)}" for z, s in zip(zones, DATA["PROFILES"]["standard"]["split"][tariff])) if len(zones) > 1 else ""
     compare_rows = "".join(
-        f'<tr class="{"current" if t == tariff else ""}"><td><a href="{slug(dso_key, t)}.html">{t}</a>{" (ta strona)" if t == tariff else ""}</td><td>{zl(v)}</td><td>{zl(v / 12)}</td></tr>'
+        f'<tr class="{"current" if t == tariff else ""}"><td><a href="{slug(dso_key, t)}">{t}</a>{" (ta strona)" if t == tariff else ""}</td><td>{zl(v)}</td><td>{zl(v / 12)}</td></tr>'
         for t, v in compare)
     be_html = ""
     if be is not None:
@@ -269,9 +274,9 @@ def tariff_page(dso_key, tariff, site, examples):
     <section class="card related">
       <h2>Zobacz też</h2>
       <ul>
-        <li><a href="{dso_key}.html">Wszystkie taryfy {e(dso["name"])}</a></li>
-        <li><a href="../symulator-fotowoltaiki.html?dso={dso_key}&tariff={tariff}">Czy fotowoltaika z magazynem się opłaci przy taryfie {tariff}?</a></li>
-        <li><a href="../taryfa-dynamiczna.html?dso={dso_key}&tariff={tariff}">Taryfa dynamiczna czy {tariff}?</a></li>
+        <li><a href="{dso_key}">Wszystkie taryfy {e(dso["name"])}</a></li>
+        <li><a href="../symulator-fotowoltaiki?dso={dso_key}&tariff={tariff}">Czy fotowoltaika z magazynem się opłaci przy taryfie {tariff}?</a></li>
+        <li><a href="../taryfa-dynamiczna?dso={dso_key}&tariff={tariff}">Taryfa dynamiczna czy {tariff}?</a></li>
       </ul>
     </section>"""
     faq = [
@@ -287,8 +292,8 @@ def tariff_page(dso_key, tariff, site, examples):
     if be is not None:
         faq.append((f"Kiedy taryfa {tariff} jest tańsza niż G11?",
                     f"Przy zużyciu {EXAMPLE_KWH} kWh rocznie {tariff} opłaca się, gdy w tańszej strefie zużywasz co najmniej {pct(be)} energii."))
-    crumbs = [("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/"), (dso["name"], f"taryfy/{dso_key}.html"), (tariff, f"taryfy/{slug(dso_key, tariff)}.html")]
-    return page(title=title, description=desc, path=f"taryfy/{slug(dso_key, tariff)}.html", body=body, site=site, crumbs=crumbs, faq=faq)
+    crumbs = [("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/"), (dso["name"], f"taryfy/{dso_key}"), (tariff, f"taryfy/{slug(dso_key, tariff)}")]
+    return page(title=title, description=desc, path=f"taryfy/{slug(dso_key, tariff)}", body=body, site=site, crumbs=crumbs, faq=faq)
 
 
 def rates_gross_variable(dso_key, tariff):
@@ -302,10 +307,10 @@ def dso_page(dso_key, site):
     tariffs = published_tariffs(dso_key)
     head = "".join(f"<th>{k} kWh</th>" for k in TABLE_KWH)
     rows = "".join(
-        f'<tr><td><a href="{slug(dso_key, t)}.html">{t}</a></td>' + "".join(f"<td>{zl(bill(dso_key, t, split(k, t))['toPay'])}</td>" for k in TABLE_KWH) + "</tr>"
+        f'<tr><td><a href="{slug(dso_key, t)}">{t}</a></td>' + "".join(f"<td>{zl(bill(dso_key, t, split(k, t))['toPay'])}</td>" for k in TABLE_KWH) + "</tr>"
         for t in tariffs)
     cards = "".join(
-        f'<a class="tile" href="{slug(dso_key, t)}.html"><strong>{t}</strong><span>{e(DATA["TARIFFS"][t]["desc"])}</span><span class="tile-price">od {zl(min(rates_gross_variable(dso_key, t)), 2)}/kWh</span></a>'
+        f'<a class="tile" href="{slug(dso_key, t)}"><strong>{t}</strong><span>{e(DATA["TARIFFS"][t]["desc"])}</span><span class="tile-price">od {zl(min(rates_gross_variable(dso_key, t)), 2)}/kWh</span></a>'
         for t in tariffs)
     body = f"""
     <section class="intro">
@@ -326,9 +331,9 @@ def dso_page(dso_key, site):
         (f"Kto jest sprzedawcą prądu w {dso['name']}?",
          f"Sprzedawcą z urzędu jest {seller['name']}, ale możesz wybrać innego sprzedawcę. Opłaty dystrybucyjne zawsze płacisz według taryfy {dso['name']}."),
     ]
-    crumbs = [("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/"), (dso["name"], f"taryfy/{dso_key}.html")]
+    crumbs = [("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/"), (dso["name"], f"taryfy/{dso_key}")]
     return page(title=f"{dso['name']} – ceny prądu {YEAR}, taryfa {', '.join(tariffs)}", description=f"Ceny prądu {YEAR} u {dso['name']}: stawki za kWh, opłaty stałe i roczne rachunki dla taryf {', '.join(tariffs)}.",
-                path=f"taryfy/{dso_key}.html", body=body, site=site, crumbs=crumbs, faq=faq)
+                path=f"taryfy/{dso_key}", body=body, site=site, crumbs=crumbs, faq=faq)
 
 
 def hub_page(site):
@@ -336,8 +341,8 @@ def hub_page(site):
     for k, d in DATA["DISTRIBUTORS"].items():
         ts = published_tariffs(k)
         g11 = bill(k, "G11", [EXAMPLE_KWH])["toPay"] if "G11" in ts else None
-        links = " · ".join(f'<a href="{slug(k, t)}.html">{t}</a>' for t in ts)
-        rows += f'<tr><td><a href="{k}.html">{e(d["name"])}</a><br><small class="hint">{e(d["region"])}</small></td><td>{links}</td><td>{zl(g11) if g11 else "–"}</td></tr>'
+        links = " · ".join(f'<a href="{slug(k, t)}">{t}</a>' for t in ts)
+        rows += f'<tr><td><a href="{k}">{e(d["name"])}</a><br><small class="hint">{e(d["region"])}</small></td><td>{links}</td><td>{zl(g11) if g11 else "–"}</td></tr>'
     body = f"""
     <section class="intro">
       <h1>Taryfy na prąd {YEAR} dla domu</h1>
@@ -348,8 +353,8 @@ def hub_page(site):
     </section>
     <section class="card related"><h2>Kalkulatory</h2><ul>
       <li><a href="../">Kalkulator rachunku za prąd</a></li>
-      <li><a href="../symulator-fotowoltaiki.html">Symulator fotowoltaiki i magazynu energii</a></li>
-      <li><a href="../taryfa-dynamiczna.html">Kalkulator taryfy dynamicznej</a></li>
+      <li><a href="../symulator-fotowoltaiki">Symulator fotowoltaiki i magazynu energii</a></li>
+      <li><a href="../taryfa-dynamiczna">Kalkulator taryfy dynamicznej</a></li>
     </ul></section>"""
     return page(title=f"Taryfy na prąd {YEAR} – PGE, Tauron, Enea, Energa, Stoen", description=f"Porównanie taryf na prąd {YEAR} dla gospodarstw domowych: stawki za kWh i opłaty stałe u wszystkich dużych dystrybutorów.",
                 path="taryfy/", body=body, site=site, crumbs=[("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/")])
@@ -363,20 +368,21 @@ def main():
     OUT.mkdir(exist_ok=True)
     for old in OUT.glob("*.html"):
         old.unlink()
-    examples, urls = [], ["", "symulator-fotowoltaiki.html", "taryfa-dynamiczna.html", "taryfy/"]
+    # URLs as Cloudflare serves them: no ".html" (it 307-redirects foo.html -> foo).
+    examples, urls = [], ["", "symulator-fotowoltaiki", "taryfa-dynamiczna", "taryfy/"]
     (OUT / "index.html").write_text(hub_page(site), encoding="utf-8")
     for dso_key, dso in DATA["DISTRIBUTORS"].items():
         (OUT / f"{dso_key}.html").write_text(dso_page(dso_key, site), encoding="utf-8")
-        urls.append(f"taryfy/{dso_key}.html")
+        urls.append(f"taryfy/{dso_key}")
         for t in published_tariffs(dso_key):
             (OUT / f"{slug(dso_key, t)}.html").write_text(tariff_page(dso_key, t, site, examples), encoding="utf-8")
-            urls.append(f"taryfy/{slug(dso_key, t)}.html")
+            urls.append(f"taryfy/{slug(dso_key, t)}")
 
     today = date.today().isoformat()
     sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
         f"  <url><loc>{site}/{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
-    (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /scripts/\nDisallow: /tests.html\nSitemap: {site}/sitemap.xml\n", encoding="utf-8")
+    (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /scripts/\nDisallow: /tests\nSitemap: {site}/sitemap.xml\n", encoding="utf-8")
     (ROOT / "scripts" / "examples.json").write_text(json.dumps(examples, indent=1), encoding="utf-8")
     print(f"generated {len(urls) - 3} pages, {len(examples)} reference bills, sitemap with {len(urls)} URLs (site: {site})")
 
