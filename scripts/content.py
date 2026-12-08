@@ -287,12 +287,71 @@ def guides_hub(site, guides):
     return ("poradniki/", ROOT / "poradniki" / "index.html", html)
 
 
+# ---------------------------------------------------------------- seller price lists
+def seller_page(site, seller_key):
+    s = DATA["SELLERS"][seller_key]
+    dso_key = next(k for k, d in DATA["DISTRIBUTORS"].items() if d["defaultSeller"] == seller_key)
+    dso = DATA["DISTRIBUTORS"][dso_key]
+    name = s["name"].replace(" (taryfa URE)", "").replace(" (taryfa własna)", "")
+    excise = 0 if s.get("exciseIncluded") else NAT["excisePerKwh"]
+    tariffs = bp.published_tariffs(dso_key)
+    rows = ""
+    for t in tariffs:
+        zones = DATA["TARIFFS"][t]["zones"]
+        for z, p in zip(zones, s["prices"][t]):
+            total = bp.rates_gross_variable(dso_key, t)[zones.index(z)]
+            rows += (f'<tr><td><a href="/taryfy/{bp.slug(dso_key, t)}">{t}</a></td><td>{e(z)}</td><td>{rate(p)}</td>'
+                     f'<td>{zl((p + excise) * (1 + VAT), 2)}</td><td>{zl(total, 2)}</td></tr>')
+    reg, pro = s["subscription"]
+    fees = ""
+    if reg or pro:
+        fees += f"<li>Opłata abonamentowa: <b>{zl(reg * (1 + VAT), 2)}</b> brutto miesięcznie ({rate(reg)} zł netto), dla prosumentów <b>{zl(pro * (1 + VAT), 2)}</b>.</li>"
+    if s["tradeFee"]:
+        fees += f"<li>Opłata handlowa: <b>{zl(s['tradeFee'] * (1 + VAT), 2)}</b> brutto miesięcznie.</li>"
+    g11 = bp.bill(dso_key, "G11", [bp.EXAMPLE_KWH])["toPay"] if "G11" in tariffs else None
+    warn = bp.seller_note(dso_key)
+    path = f"sprzedawcy/{bp.seller_slug(seller_key)}"
+    title = f"{name} – cennik prądu {bp.YEAR}: ceny energii {', '.join(tariffs)}"
+    first = s["prices"][tariffs[0]][0]
+    desc = (f"Cennik {name} {bp.YEAR}: energia w {tariffs[0]} {zl((first + excise) * (1 + VAT), 2)} za kWh brutto"
+            + (f", opłata abonamentowa {zl(reg * (1 + VAT), 2)} miesięcznie" if reg else "")
+            + f". Pełny koszt kWh z dystrybucją {e(bp.short(dso_key))} i przykładowy rachunek.")
+    body = f"""
+    <section class="intro"><h1>{e(name)} – cennik prądu {bp.YEAR}</h1>
+      <p>Ceny energii dla gospodarstw domowych {('w taryfie zatwierdzonej przez Prezesa URE' if not s.get('incomplete') else 'według cennika sprzedawcy')}. {e(name)} jest sprzedawcą z urzędu na obszarze {e(dso['name'])}: {e(dso['region'])}.</p></section>
+    {warn}
+    <section class="card prose">
+      <h2>Ceny energii {bp.YEAR}</h2>
+      <div class="table-scroll"><table class="compare compare-wrap">
+        <thead><tr><th>Taryfa</th><th>Strefa</th><th>Energia netto [zł/kWh]</th><th>Energia brutto z akcyzą</th><th>Razem z dystrybucją {e(bp.short(dso_key))}</th></tr></thead>
+        <tbody>{rows}</tbody></table></div>
+      <p class="hint">Cena energii to tylko część rachunku. Ostatnia kolumna zawiera też opłaty dystrybucyjne zmienne, jakościową, OZE i kogeneracyjną. Źródło: {e(s['source'])}.</p>
+      {f'<h2>Opłaty stałe sprzedawcy</h2><ul>{fees}</ul>' if fees else ''}
+      {f'<h2>Ile zapłacisz?</h2><p>Przy zużyciu {bp.EXAMPLE_KWH} kWh rocznie w taryfie G11 (instalacja 3-fazowa, dystrybucja {e(bp.short(dso_key))}) rachunek wynosi około <b>{zl(g11)}</b> rocznie, czyli {zl(g11 / 12)} miesięcznie brutto.</p>' if g11 else ''}
+      <p><a class="btn cta-btn" href="/?dso={dso_key}">Policz rachunek {e(name)} dla swojego zużycia →</a></p>
+    </section>
+    <section class="card related"><h2>Zobacz też</h2><ul>
+      <li><a href="/taryfy/{dso_key}">Cennik dystrybucji {e(bp.short(dso_key))} – wszystkie taryfy</a></li>
+      <li><a href="/poradniki/oplata-abonamentowa-za-prad">Opłata abonamentowa od grudnia 2026 – porównanie sprzedawców</a></li>
+      <li><a href="/poradniki/g11-czy-g12">G11 czy G12 – która taryfa się opłaca?</a></li>
+    </ul></section>"""
+    faq = [(f"Ile kosztuje 1 kWh prądu w {name} w {bp.YEAR}?",
+            f"Sama energia w taryfie {tariffs[0]} kosztuje {zl((first + excise) * (1 + VAT), 2)} brutto za kWh. Razem z opłatami dystrybucyjnymi {bp.short(dso_key)} to {zl(bp.rates_gross_variable(dso_key, tariffs[0])[0], 2)} za kWh, do tego opłaty stałe.")]
+    if reg:
+        faq.append((f"Ile wynosi opłata abonamentowa w {name}?",
+                    f"Od grudnia 2026 r. {zl(reg * (1 + VAT), 2)} brutto miesięcznie, a dla prosumentów {zl(pro * (1 + VAT), 2)}."))
+    crumbs = [("Strona główna", ""), (f"Cennik prądu {bp.YEAR}", "taryfy/"), (name, path)]
+    html = bp.page(title=title, description=desc, path=path, body=body, site=site, crumbs=crumbs, faq=faq, active="taryfy")
+    return (path, ROOT / f"{path}.html", html)
+
+
 def build(site):
     """Return all pages as (url_path, file_path, html)."""
+    sellers = [seller_page(site, k) for k in DATA["SELLERS"]]
     guides = [guide_subscription(site), guide_g11_g12(site), guide_dynamic(site), guide_2027(site)]
     meta = []
     for path, _, html in guides:
         title = htmllib.unescape(html.split("<h1>")[1].split("</h1>")[0])
         desc = htmllib.unescape(html.split('<meta name="description" content="')[1].split('"')[0])
         meta.append((path, title, desc))
-    return [guides_hub(site, meta), *guides, about(site), contact(site), privacy(site)]
+    return [guides_hub(site, meta), *guides, *sellers, about(site), contact(site), privacy(site)]

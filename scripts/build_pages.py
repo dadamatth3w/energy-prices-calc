@@ -107,6 +107,18 @@ def slug(dso_key, tariff=None):
     return f"{dso_key}-{tariff.lower()}" if tariff else dso_key
 
 
+SHORT = {"pge": "PGE", "tauron": "Tauron", "energa": "Energa", "enea": "Enea", "stoen": "Stoen"}
+
+
+def short(dso_key):
+    """Brand name people type into Google ("pge", "tauron"), not the legal company name."""
+    return SHORT.get(dso_key, DATA["DISTRIBUTORS"][dso_key]["name"])
+
+
+def seller_slug(seller_key):
+    return {"pgeObrot": "pge-obrot", "tauronSprzedaz": "tauron-sprzedaz", "energaObrot": "energa-obrot"}.get(seller_key, seller_key.lower())
+
+
 def published_tariffs(dso_key):
     """Tariffs we publish pages for. Sellers marked 'incomplete' have unverified
     multi-zone prices (placeholders), so only their G11 is published."""
@@ -256,12 +268,18 @@ def tariff_page(dso_key, tariff, site, examples):
     if be is not None:
         be_html = f"""<div class="callout"><strong>Kiedy {tariff} się opłaca?</strong> Przy zużyciu {EXAMPLE_KWH} kWh rocznie {tariff} jest tańsza od G11, jeśli w strefie „{e(zones[1].lower())}” zużywasz co najmniej <b>{pct(be)}</b> energii.</div>"""
 
-    title = f"Taryfa {tariff} {dso['name']} {YEAR} – ceny za kWh i opłaty"
-    desc = f"Ile kosztuje prąd w taryfie {tariff} u {dso['name']} w {YEAR}? Cena 1 kWh brutto, opłaty stałe, przykładowy rachunek dla {EXAMPLE_KWH} kWh: {zl(b['toPay'])} rocznie."
+    # Titles/descriptions use the words people search for ("cennik", brand short name)
+    # and a concrete price, which is what earns the click in search results.
+    gv = rates_gross_variable(dso_key, tariff)
+    price_txt = (f"{zl(gv[0], 2)} za kWh" if len(gv) == 1
+                 else " / ".join(f"{z.lower()} {zl(v, 2)}" for z, v in zip(zones, gv)) + " za kWh")
+    title = f"Taryfa {tariff} {short(dso_key)} {YEAR} – cennik prądu i cena za 1 kWh"
+    desc = (f"Cennik {tariff} {short(dso_key)} {YEAR}: {price_txt} brutto z dystrybucją. Opłaty stałe "
+            f"i przykładowy rachunek: {zl(b['toPay'])} rocznie przy {EXAMPLE_KWH} kWh.")
     body = f"""
     <section class="intro">
-      <h1>Taryfa {tariff} – {e(dso["name"])} {YEAR}</h1>
-      <p>{e(meta["desc"])} Obszar: {e(dso["region"])}. Sprzedawca z urzędu: {e(seller["name"])}.</p>
+      <h1>Taryfa {tariff} {e(short(dso_key))} {YEAR} – cennik</h1>
+      <p>{e(meta["desc"])} Dystrybutor: {e(dso["name"])}, obszar: {e(dso["region"])}. Sprzedawca z urzędu: <a href="/sprzedawcy/{seller_slug(dso["defaultSeller"])}">{e(seller["name"])}</a>.</p>
     </section>
     {seller_note(dso_key)}
     <div class="kpi-strip">
@@ -328,8 +346,8 @@ def dso_page(dso_key, site):
         for t in tariffs)
     body = f"""
     <section class="intro">
-      <h1>{e(dso["name"])}: ceny prądu i taryfy {YEAR}</h1>
-      <p>Obszar działania: {e(dso["region"])}. Domyślny sprzedawca: {e(seller["name"])}. Poniżej stawki dla gospodarstw domowych i przykładowe roczne rachunki.</p>
+      <h1>{e(short(dso_key))} – cennik prądu {YEAR}</h1>
+      <p>Dystrybutor: {e(dso["name"])}, obszar działania: {e(dso["region"])}. Sprzedawca z urzędu: <a href="/sprzedawcy/{seller_slug(dso["defaultSeller"])}">{e(seller["name"])}</a>. Poniżej stawki dla gospodarstw domowych i przykładowe roczne rachunki.</p>
     </section>
     {seller_note(dso_key)}
     <div class="tiles">{cards}</div>
@@ -346,7 +364,9 @@ def dso_page(dso_key, site):
          f"Sprzedawcą z urzędu jest {seller['name']}, ale możesz wybrać innego sprzedawcę. Opłaty dystrybucyjne zawsze płacisz według taryfy {dso['name']}."),
     ]
     crumbs = [("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/"), (dso["name"], f"taryfy/{dso_key}")]
-    return page(title=f"{dso['name']} – ceny prądu {YEAR}, taryfa {', '.join(tariffs)}", description=f"Ceny prądu {YEAR} u {dso['name']}: stawki za kWh, opłaty stałe i roczne rachunki dla taryf {', '.join(tariffs)}.",
+    g11 = rates_gross_variable(dso_key, "G11")[0] if "G11" in tariffs else None
+    return page(title=f"{short(dso_key)} – cennik prądu {YEAR}: taryfy {', '.join(tariffs)}",
+                description=f"Cennik prądu {YEAR} {short(dso_key)}: {'G11 ' + zl(g11, 2) + ' za kWh brutto z dystrybucją, ' if g11 else ''}stawki {', '.join(tariffs)}, opłaty stałe i roczne rachunki od 1500 do 6000 kWh.",
                 path=f"taryfy/{dso_key}", body=body, site=site, crumbs=crumbs, faq=faq)
 
 
@@ -365,6 +385,9 @@ def hub_page(site):
     <section class="card">
       <div class="table-scroll"><table class="compare compare-wrap"><thead><tr><th>Dystrybutor</th><th>Taryfy</th><th>G11, {EXAMPLE_KWH} kWh/rok</th></tr></thead><tbody>{rows}</tbody></table></div>
     </section>
+    <section class="card related"><h2>Cenniki sprzedawców</h2><ul>
+      {"".join(f'<li><a href="/sprzedawcy/{seller_slug(k)}">{e(s["name"])}</a></li>' for k, s in DATA["SELLERS"].items())}
+    </ul></section>
     <section class="card related"><h2>Kalkulatory</h2><ul>
       <li><a href="../">Kalkulator rachunku za prąd</a></li>
       <li><a href="../symulator-fotowoltaiki">Symulator fotowoltaiki i magazynu energii</a></li>
@@ -375,7 +398,7 @@ def hub_page(site):
       <li><a href="/poradniki/oplata-abonamentowa-za-prad">Opłata abonamentowa od grudnia 2026</a></li>
       <li><a href="/poradniki/ceny-pradu-2027">Ceny prądu 2027 – co już wiadomo</a></li>
     </ul></section>"""
-    return page(title=f"Taryfy na prąd {YEAR} – PGE, Tauron, Enea, Energa, Stoen", description=f"Porównanie taryf na prąd {YEAR} dla gospodarstw domowych: stawki za kWh i opłaty stałe u wszystkich dużych dystrybutorów.",
+    return page(title=f"Cennik prądu {YEAR} – taryfy PGE, Tauron, Enea, Energa, Stoen", description=f"Cennik prądu {YEAR} dla domu: stawki za kWh i opłaty stałe w taryfach G11, G12, G12w, G12n, G12r i G13 u wszystkich dużych dystrybutorów i sprzedawców.",
                 path="taryfy/", body=body, site=site, crumbs=[("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/")])
 
 
@@ -401,9 +424,10 @@ def main():
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import content
-    (ROOT / "poradniki").mkdir(exist_ok=True)
-    for old in (ROOT / "poradniki").glob("*.html"):
-        old.unlink()
+    for folder in ("poradniki", "sprzedawcy"):
+        (ROOT / folder).mkdir(exist_ok=True)
+        for old in (ROOT / folder).glob("*.html"):
+            old.unlink()
     for url, file, html_text in content.build(site):
         file.write_text(html_text, encoding="utf-8")
         if url != "polityka-prywatnosci":
@@ -415,7 +439,8 @@ def main():
     (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
     (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /scripts/\nDisallow: /tests\nSitemap: {site}/sitemap.xml\n", encoding="utf-8")
     (ROOT / "scripts" / "examples.json").write_text(json.dumps(examples, indent=1), encoding="utf-8")
-    print(f"generated {len(list(OUT.glob('*.html'))) + len(list((ROOT / 'poradniki').glob('*.html'))) + 3} pages, {len(examples)} reference bills, sitemap with {len(urls)} URLs (site: {site})")
+    generated = sum(len(list((ROOT / d).glob("*.html"))) for d in ("taryfy", "poradniki", "sprzedawcy")) + 3  # + about/contact/privacy
+    print(f"generated {generated} pages, {len(examples)} reference bills, sitemap with {len(urls)} URLs (site: {site})")
 
 
 if __name__ == "__main__":

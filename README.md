@@ -88,7 +88,7 @@ Live domain: **https://kalkulatorpradu.com** (Cloudflare, deployed from the `mai
 | Energa-Operator | "Informacja o stawkach brutto… 2026" (version 01.02.2026) | gross |
 | Enea Operator | "Informacja o stawkach brutto" 01.02–30.09.2026 | gross |
 | Stoen Operator | Taryfa 2026, sections 7.5 and 7.7 | net |
-| PGE Dystrybucja | pgedystrybucja.pl rates from 01.02.2026, via secondary summary (site blocks automated download). **Verify manually.** | gross |
+| PGE Dystrybucja | "Informacja o stawkach brutto" from 01.02.2026 (pgedystrybucja.pl; verified against the official sheet on 08.12.2026) | gross |
 | PGE Obrót, Tauron Sprzedaż, Energa-Obrót | URE decisions of 17.12.2025 (bip.ure.gov.pl) | net, no excise |
 | Enea | Taryfa Enea dla grupy G od 01.01.2026 | net, no excise |
 | Subscription fees (sellers) | URE decisions of 17.11.2026 | net |
@@ -96,7 +96,6 @@ Live domain: **https://kalkulatorpradu.com** (Cloudflare, deployed from the `mai
 | Hourly market prices | PSE API `api.raporty.pse.pl/api/rce-pln`, 15-min RCE averaged to hours, Dec 2025 – Nov 2026 | zł/MWh |
 
 ## Known gaps / to verify
-- PGE Dystrybucja rates: confirm against the official PDF.
 - E.ON Polska prices for G12/G12w and the subscription fee: not found; the UI asks users to check their contract.
 - Enea Operator published its sheet only until 30.09.2026; network rates assumed unchanged after the subscription fee moved.
 - Zone shares for profiles (`PROFILES`) and solar self-consumption (`SOLAR_ZONE_SHARE`) are estimates.

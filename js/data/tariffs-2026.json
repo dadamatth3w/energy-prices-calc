@@ -54,7 +54,7 @@
       "region": "Wschodnia i centralna Polska (m.in. Lublin, Białystok, Łódź, Rzeszów, Kielce)",
       "defaultSeller": "pgeObrot",
       "vat": true,
-      "source": "Taryfa PGE Dystrybucja 2026, stawki brutto od 01.02.2026 (pgedystrybucja.pl)",
+      "source": "Informacja o stawkach brutto PGE Dystrybucja od 01.02.2026 (pgedystrybucja.pl, zweryfikowano 08.12.2026)",
       "quality": 0.0408,
       "tariffs": {
         "G11": { "variable": [0.4267], "fixed1": 6.77, "fixed3": 12.28 },
