@@ -3,6 +3,7 @@ import { availableTariffs } from "./calc.js";
 import { analyse, suggestKwp, DEFAULTS } from "./economics.js";
 import { LEAD } from "./config.js";
 import { loadPrices } from "./dynamic.js";
+import { renderMeter } from "./meter.js";
 
 let market = null; // { prices, period } once loaded
 
@@ -69,7 +70,7 @@ function render() {
   const main = p.battery > 0 ? a.withBattery : a.pvOnly;
 
   $("r-headline-label").textContent = p.battery > 0 ? "Oszczędność w pierwszym roku (PV + magazyn)" : "Oszczędność w pierwszym roku (PV)";
-  $("r-saving").textContent = pln.format(main.saving);
+  renderMeter($("r-saving"), main.saving, { unit: "zł / rok", label: "Oszczędność w pierwszym roku: " });
   $("r-sub").textContent = `Rachunek spada z ${pln.format(a.billNone.toPay)} do ${pln.format(main.bill.toPay)} rocznie. Inwestycja: ${pln.format(main.investment)}.`;
   $("r-payback").textContent = years(main.payback);
   $("r-total").textContent = pln.format(main.total);

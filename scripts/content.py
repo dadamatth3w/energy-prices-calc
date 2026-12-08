@@ -142,7 +142,7 @@ def guide_subscription(site):
         <li><b>Rozliczenie co 6 lub 12 miesięcy:</b> około {zl((lo - 0.79) * 12)}–{zl((hi - 0.39) * 12)} więcej rocznie.</li>
         <li><b>Prosumenci:</b> stawka o około 50% wyższa, czyli {zl(min(s["subscription"][1] for s in sellers) * (1 + VAT) * 12)}–{zl(hip * 12)} rocznie.</li>
       </ul>
-      <p><a class="btn cta-btn" href="/">Policz swój rachunek z nową opłatą →</a></p>
+      <p><a class="btn cta-btn" href="/">Policz swój rachunek z nową opłatą</a></p>
     </section>"""
     faq = [("Kto pobiera opłatę abonamentową za prąd od grudnia 2026?", "Sprzedawca energii. Dystrybutorzy przestali ją naliczać od 1 października 2026 r., a sprzedawcy z urzędu pobierają ją od rozliczenia za grudzień 2026 r."),
            ("Dlaczego prosument płaci wyższą opłatę abonamentową?", "W taryfach zatwierdzonych przez URE stawka dla prosumentów jest wyższa o około 50%, bo ich rozliczenie (net-billing lub net-metering) jest bardziej złożone."),
@@ -180,7 +180,7 @@ def guide_g11_g12(site):
       </ul>
       <h2>Kiedy G12w zamiast G12?</h2>
       <p>G12w dodaje tańszą strefę na całe weekendy i święta, ale u większości dystrybutorów droższa strefa jest w niej droższa niż w G12. Opłaca się, gdy dużo prądu zużywasz w weekendy.</p>
-      <p><a class="btn cta-btn" href="/">Porównaj taryfy dla swojego zużycia →</a></p>
+      <p><a class="btn cta-btn" href="/">Porównaj taryfy dla swojego zużycia</a></p>
     </section>"""
     faq = [("Kiedy taryfa G12 jest tańsza niż G11?", "Gdy w tańszej strefie zużywasz więcej niż próg opłacalności dla Twojego dystrybutora, zwykle około 20–35% rocznego zużycia. Dokładne progi są w tabeli powyżej."),
            ("W jakich godzinach jest tańszy prąd w G12?", "Zwykle w nocy (ok. 22–6) i przez 2 godziny po południu (ok. 13–15). Dokładne godziny ustala dystrybutor i mogą się różnić latem i zimą."),
@@ -236,7 +236,7 @@ def guide_dynamic(site):
         <li><b>Nie opłaca się</b> przy typowym zużyciu rano i wieczorem, kiedy ceny są najwyższe.</li>
         <li><b>Ryzyko:</b> w pojedynczych godzinach zimowych wieczorów cena może być kilka razy wyższa niż w taryfie stałej.</li>
       </ul>
-      <p><a class="btn cta-btn" href="/taryfa-dynamiczna">Policz taryfę dynamiczną dla swojego domu →</a></p>
+      <p><a class="btn cta-btn" href="/taryfa-dynamiczna">Policz taryfę dynamiczną dla swojego domu</a></p>
     </section>"""
     faq = [("Czy taryfa dynamiczna jest tańsza od G11?", f"Przy typowym zużyciu w okresie {period} nie: średnia cena energii w umowie dynamicznej wynosiła około {gross(dyn_avg)}/kWh brutto wobec {gross(g11_energy)} w G11. Tańsza bywa przy dużym zużyciu w najtańszych godzinach."),
            ("W jakich godzinach prąd jest najtańszy w taryfie dynamicznej?", f"Średnio najtańsze były godziny {hrs(cheap)}, a najdroższe {hrs(dear)}."),
@@ -267,7 +267,7 @@ def guide_2027(site):
       </ul>
       <h2>Scenariusz: ile więcej zapłacisz?</h2>
       <p>Gdyby cena energii w taryfie G11 wzrosła z {rate(g11)} zł/kWh netto (PGE Obrót, 2026) do poziomu notowań giełdowych ok. {rate(scenario)} zł/kWh, rachunek przy zużyciu {kwh} kWh rocznie wzrósłby o około <b>{zl(delta)} rocznie</b> ({zl(delta / 12)} miesięcznie) brutto. To ilustracja, nie prognoza: URE może zatwierdzić inne stawki, a zmienią się też opłaty dystrybucyjne.</p>
-      <p><a class="btn cta-btn" href="/">Policz swój rachunek na stawkach 2026 →</a></p>
+      <p><a class="btn cta-btn" href="/">Policz swój rachunek na stawkach 2026</a></p>
     </section>"""
     faq = [("Kiedy poznamy ceny prądu na 2027 rok?", "Prezes URE zatwierdza taryfy sprzedawców z urzędu i dystrybutorów zwykle w drugiej połowie grudnia; nowe stawki obowiązują od 1 stycznia."),
            ("Czy prąd zdrożeje w 2027 roku?", f"Notowania giełdowe na 2027 r. były ok. 11% wyższe od średniej ceny w taryfach 2026. Przy wzroście ceny energii do tego poziomu rachunek za {kwh} kWh rocznie byłby wyższy o ok. {zl(delta)} brutto, ale ostateczne stawki zatwierdzi URE.")]
@@ -308,7 +308,7 @@ def guide_business(site):
         <li><b>Moc umowna</b> – opłata stała jest liczona za każdy kW. Zbyt wysoka moc umowna to stały, niepotrzebny koszt.</li>
         <li><b>Cena energii</b> – dla firm nie ma taryfy zatwierdzanej przez URE. Jeśli Twoja umowa ma różne ceny w strefach, taryfa dwustrefowa może się opłacić bardziej niż w tabeli.</li>
       </ul>
-      <p><a class="btn cta-btn" href="/kalkulator-pradu-dla-firm">Porównaj taryfy dla swojej firmy →</a></p>
+      <p><a class="btn cta-btn" href="/kalkulator-pradu-dla-firm">Porównaj taryfy dla swojej firmy</a></p>
     </section>"""
     faq = [("Czy taryfa C11 jest najtańsza dla firmy?", "Dla firm pracujących w typowych godzinach dnia często tak, ale przy pracy wieczorami, w nocy lub w weekendy taryfa C12a lub C12b bywa tańsza. Najlepiej policzyć to dla własnego profilu pracy."),
            ("Jakie są godziny szczytu w taryfie C12a?", "Zwykle w dni robocze rano ok. 7–13 i wieczorem (zimą ok. 16–21, latem ok. 19–22). Dokładne godziny ustala dystrybutor."),
@@ -370,7 +370,7 @@ def seller_page(site, seller_key):
       <p class="hint">Cena energii to tylko część rachunku. Ostatnia kolumna zawiera też opłaty dystrybucyjne zmienne, jakościową, OZE i kogeneracyjną. Źródło: {e(s['source'])}.</p>
       {f'<h2>Opłaty stałe sprzedawcy</h2><ul>{fees}</ul>' if fees else ''}
       {f'<h2>Ile zapłacisz?</h2><p>Przy zużyciu {bp.EXAMPLE_KWH} kWh rocznie w taryfie G11 (instalacja 3-fazowa, dystrybucja {e(bp.short(dso_key))}) rachunek wynosi około <b>{zl(g11)}</b> rocznie, czyli {zl(g11 / 12)} miesięcznie brutto.</p>' if g11 else ''}
-      <p><a class="btn cta-btn" href="/?dso={dso_key}">Policz rachunek {e(name)} dla swojego zużycia →</a></p>
+      <p><a class="btn cta-btn" href="/?dso={dso_key}">Policz rachunek {e(name)} dla swojego zużycia</a></p>
     </section>
     <section class="card related"><h2>Zobacz też</h2><ul>
       <li><a href="/taryfy/{dso_key}">Cennik dystrybucji {e(bp.short(dso_key))} – wszystkie taryfy</a></li>

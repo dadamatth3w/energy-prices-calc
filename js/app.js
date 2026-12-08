@@ -1,5 +1,6 @@
 import { DISTRIBUTORS, SELLERS, TARIFFS, PROFILES, YEAR_LABEL } from "./data/tariffs-2026.js";
 import { availableTariffs, defaultRates, computeBill, computeWithoutSolar, compareTariffs, splitByShares } from "./calc.js";
+import { renderMeter } from "./meter.js";
 
 const $ = (id) => document.getElementById(id);
 const form = $("form");
@@ -156,7 +157,7 @@ function render() {
   readRateFields();
   const bill = computeBill({ ...s.base, drawn: s.drawn, rates });
 
-  $("r-monthly").textContent = pln.format(bill.monthly);
+  renderMeter($("r-monthly"), bill.monthly, { unit: "zł / mies.", label: "Do zapłaty miesięcznie: " });
   $("r-annual").textContent = pln.format(bill.toPay);
   $("r-perkwh").textContent = bill.drawnTotal ? `${pln2.format(bill.effectivePerKwh)}` : "–";
   $("r-kwh").textContent = `${num.format(bill.drawnTotal)} kWh`;

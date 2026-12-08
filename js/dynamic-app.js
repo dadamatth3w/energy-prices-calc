@@ -1,6 +1,7 @@
 import { DISTRIBUTORS, TARIFFS, YEAR_LABEL, VAT } from "./data/tariffs-2026.js";
 import { availableTariffs } from "./calc.js";
 import { loadProfile } from "./simulate.js";
+import { renderMeter } from "./meter.js";
 import { loadPrices, dynamicBill, fixedBill, fixedMonthly, shiftLoad, dailyPriceCurve, priceStats, bestFixed } from "./dynamic.js";
 
 const $ = (id) => document.getElementById(id);
@@ -49,8 +50,8 @@ function render() {
   const chosen = flex > 0 ? dynFlex : dyn;
   const diff = chosen.toPay - fixed.toPay;
   $("r-label").textContent = `Taryfa dynamiczna${flex > 0 ? ` (z przesunięciem ${Math.round(flex * 100)}%)` : ""} vs Twoja ${p.tariff}`;
-  $("r-diff").textContent = `${diff < 0 ? "−" : "+"}${pln.format(Math.abs(diff))} / rok`;
-  $("r-diff").className = `big ${diff < 0 ? "good" : "bad"}`;
+  renderMeter($("r-diff"), diff, { signed: true, unit: "zł / rok", label: "Różnica rocznie: " });
+  $("r-diff").className = `big is-meter ${diff < 0 ? "good" : "bad"}`;
   $("r-sub").textContent = `${pln.format(chosen.toPay)} na taryfie dynamicznej zamiast ${pln.format(fixed.toPay)} w ${p.tariff}. ${diff < 0 ? "Taryfa dynamiczna byłaby tańsza." : "Taryfa stała byłaby tańsza."}`;
   $("r-avg").textContent = `${pln2.format(chosen.avgEnergyPrice * (1 + VAT))}/kWh`;
   const stats = priceStats(prices);

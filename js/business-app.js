@@ -1,6 +1,7 @@
 import { DISTRIBUTORS, BUSINESS, VAT, NATIONAL, YEAR_LABEL } from "./data/tariffs-2026.js";
 import { computeBusinessBill, businessEnergyPrices, BUSINESS_TARIFFS } from "./calc.js";
 import { loadProfile, splitByZones, capacityHoursKwh, BUSINESS_PROFILES } from "./simulate.js";
+import { renderMeter } from "./meter.js";
 
 const $ = (id) => document.getElementById(id);
 const form = $("form");
@@ -16,7 +17,7 @@ const PARTS = [
   { key: "networkVariable", label: "Dystrybucja zmienna", color: "var(--c2)" },
   { key: "otherVariable", label: "Opłaty: jakościowa, OZE, kogeneracyjna", color: "var(--c3)" },
   { key: "capacity", label: "Opłata mocowa (dni robocze 7–22)", color: "var(--c4)" },
-  { key: "fixed", label: "Opłata stała zależna od mocy umownej", color: "#d4a017" },
+  { key: "fixed", label: "Opłata stała zależna od mocy umownej", color: "var(--c6)" },
   { key: "sellerFixed", label: "Opłata handlowa sprzedawcy", color: "var(--c5)" },
 ];
 
@@ -60,7 +61,7 @@ function render() {
   const capKwh = capacityHoursKwh(load);
   const bill = billFor(s, s.tariff, load, capKwh);
 
-  $("r-monthly").textContent = pln.format(bill.monthlyNet);
+  renderMeter($("r-monthly"), bill.monthlyNet, { unit: "zł / mies.", label: "Koszt prądu miesięcznie netto: " });
   $("r-sub").textContent = `${pln.format(bill.totalNet)} netto rocznie w taryfie ${s.tariff}, ${num.format(s.annual)} kWh, moc umowna ${String(s.kw).replace(".", ",")} kW.`;
   $("r-perkwh").textContent = pln2.format(bill.perKwhNet);
   $("r-capacity").textContent = pln.format(bill.parts.capacity);

@@ -206,7 +206,7 @@ def page(*, title, description, path, body, site, crumbs, faq=None, active="tary
 <body>
   <header class="site-header">
     <div class="wrap">
-      <a class="logo" href="/">⚡ Kalkulator Prądu</a>
+      <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span>Kalkulator Prądu</a>
       <nav class="nav">
         <a href="/">Rachunek za prąd</a>
         <a href="/kalkulator-pradu-dla-firm">Dla firm</a>
@@ -326,7 +326,7 @@ def tariff_page(dso_key, tariff, site, examples):
       <h2>Przykładowy rachunek: {EXAMPLE_KWH} kWh rocznie</h2>
       <p class="hint">Instalacja 3-fazowa{f", podział zużycia: {split_txt}" if split_txt else ""}. Kwoty brutto za cały rok.</p>
       <table class="compare breakdown"><tbody>{breakdown}<tr class="sum"><td>Razem</td><td>{zl(b["toPay"])}</td><td></td></tr></tbody></table>
-      <a class="btn cta-btn" href="{e(calc_link(dso_key, tariff))}">Policz dla swojego zużycia →</a>
+      <a class="btn cta-btn" href="{e(calc_link(dso_key, tariff))}">Policz dla swojego zużycia</a>
     </section>
     <section class="card">
       <h2>{e(dso["name"])}: porównanie taryf przy {EXAMPLE_KWH} kWh</h2>
@@ -412,7 +412,7 @@ def business_tariff_page(dso_key, tariff, site, examples):
       <h2>Przykład: {e(ex["label"])}, {ex["annualKwh"]:,} kWh rocznie</h2>
       <p class="hint">Moc umowna {ex["kw"]} kW, przykładowa cena energii {dec2(ex["energyPrice"])} zł/kWh netto (wpisz swoją w kalkulatorze), opłata handlowa {ex["tradeFee"]} zł/mies. Kwoty netto.</p>
       <table class="compare breakdown"><tbody>{breakdown}<tr class="sum"><td>Razem netto</td><td>{zl(total)}</td><td></td></tr></tbody></table>
-      <a class="btn cta-btn" href="{e(calc)}">Policz dla swojej firmy →</a>
+      <a class="btn cta-btn" href="{e(calc)}">Policz dla swojej firmy</a>
     </section>
     <section class="card">
       <h2>{e(short(dso_key))}: C11, C12a czy C12b dla tego przykładu?</h2>
@@ -479,8 +479,8 @@ def hub_page(site):
     for k, d in DATA["DISTRIBUTORS"].items():
         ts = published_tariffs(k)
         g11 = bill(k, "G11", [EXAMPLE_KWH])["toPay"] if "G11" in ts else None
-        links = " · ".join(f'<a href="{slug(k, t)}">{t}</a>' for t in ts)
-        links += "<br><small>Dla firm: " + " · ".join(f'<a href="{k}-{t.lower()}">{t}</a>' for t in BUS_TARIFFS) + "</small>"
+        links = ", ".join(f'<a href="{slug(k, t)}">{t}</a>' for t in ts)
+        links += "<br><small>Dla firm: " + ", ".join(f'<a href="{k}-{t.lower()}">{t}</a>' for t in BUS_TARIFFS) + "</small>"
         rows += f'<tr><td><a href="{k}">{e(d["name"])}</a><br><small class="hint">{e(d["region"])}</small></td><td>{links}</td><td>{zl(g11) if g11 else "–"}</td></tr>'
     body = f"""
     <section class="intro">

@@ -37,6 +37,13 @@ python scripts/serve.py
 
 Open http://localhost:8791 and http://localhost:8791/tests (tab title shows PASS/FAIL).
 
+## Design
+The identity is built around the electricity meter every user has at home.
+- Main result on each calculator = a meter counter (`js/meter.js`): white digit windows for złoty, red for grosze. Digits roll to the new value when inputs change; that roll is the site's only motion (off with `prefers-reduced-motion`).
+- Palette (tokens in `css/style.css`): paper `#EFF2F3`, graphite `#1B2530`, green `#0F6E5E` for cheaper zones, amber `#C98A04` for expensive zones, meter red `#C42A1F` only for fractional digits. Dark mode via `prefers-color-scheme`.
+- Type: Schibsted Grotesk, self-hosted in `fonts/` (SIL Open Font License; no requests to Google).
+- Forms are one sheet with ruled sections; link lists are ruled lists, not grids of boxes. Avoid ALL-CAPS labels, "→" on links and middle-dot lists.
+
 ## URLs
 Cloudflare serves pages without `.html` and 307-redirects `foo.html` to `foo`. All internal links, canonical tags
 and the sitemap therefore use clean URLs (`/symulator-fotowoltaiki`, `/taryfy/tauron-g12`). Keep new links in that form.
