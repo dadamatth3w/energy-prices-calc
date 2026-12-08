@@ -14,6 +14,9 @@ __pycache__/
 Thumbs.db
 desktop.ini
 
+# Private working notes (outreach drafts etc.) – never published
+marketing/
+
 # Local secrets (never commit)
 .env
 .env.*

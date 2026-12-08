@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kalkulator zużycia prądu – ile kosztuje praca urządzeń?</title>
+  <meta name="description" content="Policz, ile prądu zużywa i ile kosztuje lodówka, pralka, czajnik, telewizor czy bojler. Cena kWh według taryfy Twojego dystrybutora na 2026 rok.">
+  <link rel="canonical" href="https://kalkulatorpradu.com/kalkulator-zuzycia-pradu">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:url" content="https://kalkulatorpradu.com/kalkulator-zuzycia-pradu">
+  <meta property="og:title" content="Kalkulator zużycia prądu – ile kosztuje praca urządzeń?">
+  <meta property="og:description" content="Ile prądu zużywa i ile kosztuje lodówka, pralka, czajnik czy bojler – według taryfy Twojego dystrybutora na 2026 rok.">
+  <meta property="og:image" content="https://kalkulatorpradu.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+    {"@type":"WebApplication","name":"Kalkulator zużycia prądu","url":"https://kalkulatorpradu.com/kalkulator-zuzycia-pradu","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":"pl-PL","offers":{"@type":"Offer","price":"0","priceCurrency":"PLN"},"publisher":{"@type":"Organization","name":"Kalkulator Prądu","url":"https://kalkulatorpradu.com/"}},
+    {"@type":"FAQPage","mainEntity":[
+      {"@type":"Question","name":"Jak obliczyć zużycie prądu przez urządzenie?","acceptedAnswer":{"@type":"Answer","text":"Pomnóż moc urządzenia w watach przez liczbę godzin pracy i podziel przez 1000. Wynik to zużycie w kWh. Koszt to zużycie w kWh pomnożone przez cenę 1 kWh z Twojej taryfy."}},
+      {"@type":"Question","name":"Ile prądu zużywa lodówka?","acceptedAnswer":{"@type":"Answer","text":"Nowoczesna lodówka z zamrażarką zużywa zwykle 150–300 kWh rocznie, czyli średnio 20–40 W przez całą dobę. Dokładną wartość znajdziesz na etykiecie energetycznej."}},
+      {"@type":"Question","name":"Czy kalkulator uwzględnia opłaty stałe?","acceptedAnswer":{"@type":"Answer","text":"Nie. Pokazuje koszt dodatkowych kWh: energię i opłaty zależne od zużycia. Opłaty stałe (abonament, opłata mocowa, opłata sieciowa stała) płacisz niezależnie od pracy urządzeń; pełny rachunek policzysz w kalkulatorze rachunku za prąd."}}
+    ]}
+  ]}</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="./"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span>Kalkulator Prądu</a>
+      <nav class="nav" aria-label="Menu główne">
+        <a href="/">Rachunek za prąd</a>
+        <a href="/kalkulator-zuzycia-pradu" aria-current="page">Urządzenia</a>
+        <a href="/kalkulator-pradu-dla-firm">Dla firm</a>
+        <a href="/symulator-fotowoltaiki">Fotowoltaika</a>
+        <a href="/taryfa-dynamiczna">Taryfa dynamiczna</a>
+        <a href="/taryfy/">Cenniki 2026</a>
+        <a href="/poradniki/">Poradniki</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Ile kosztuje praca Twoich urządzeń?</h1>
+      <p>Zaznacz urządzenia, popraw moc i czas pracy. Cenę 1 kWh bierzemy z taryfy Twojego dystrybutora na 2026 rok, razem z opłatami dystrybucyjnymi zależnymi od zużycia.</p>
+    </section>
+
+    <div class="layout">
+      <form id="form" class="inputs" autocomplete="off" novalidate>
+        <fieldset class="card">
+          <legend><span class="step">1</span> Cena prądu</legend>
+          <label class="field">
+            <span>Dystrybutor (OSD)</span>
+            <select id="dso"></select>
+          </label>
+          <label class="field">
+            <span>Cena 1 kWh [zł brutto]</span>
+            <input id="price" type="number" min="0" step="0.01" inputmode="decimal">
+            <small class="hint" id="price-hint"></small>
+          </label>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="step">2</span> Urządzenia</legend>
+          <div class="table-scroll">
+            <table class="devices" id="devices">
+              <thead><tr><th></th><th>Urządzenie</th><th>Moc [W]</th><th>Godzin dziennie</th><th>Dni w tygodniu</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <button type="button" class="btn-ghost add-device" id="add">Dodaj własne urządzenie</button>
+          <small class="hint">Moc znajdziesz na tabliczce znamionowej lub w instrukcji. Dla lodówki podajemy średnią moc przez całą dobę, bo sprężarka nie pracuje bez przerwy.</small>
+        </fieldset>
+      </form>
+
+      <section class="results" aria-live="polite">
+        <div class="card result-main">
+          <div class="label">Koszt pracy urządzeń miesięcznie</div>
+          <div class="big" id="r-monthly">–</div>
+          <div class="sub" id="r-sub">–</div>
+          <div class="kpis">
+            <div><span class="k-label">Zużycie miesięcznie</span><span class="k-val" id="r-kwh">–</span></div>
+            <div><span class="k-label">Rocznie</span><span class="k-val" id="r-year">–</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Które urządzenia kosztują najwięcej</h2>
+          <div class="table-scroll"><table class="compare compare-wrap" id="r-table"></table></div>
+        </div>
+
+        <div class="card">
+          <h2>Pełny rachunek z opłatami stałymi</h2>
+          <p class="hint">Ten kalkulator liczy koszt kolejnych kWh. Abonament, opłatę mocową i opłatę sieciową stałą płacisz niezależnie od urządzeń.</p>
+          <a class="btn cta-btn" id="full-bill" href="./">Policz pełny rachunek</a>
+        </div>
+
+        <div class="ad-slot" aria-hidden="true">Reklama</div>
+      </section>
+    </div>
+
+    <section class="card faq">
+      <h2>Zużycie prądu: pytania i odpowiedzi</h2>
+      <details><summary>Jak obliczyć zużycie prądu przez urządzenie?</summary>
+        <p>Pomnóż moc urządzenia w watach przez liczbę godzin pracy i podziel przez 1000. Wynik to zużycie w kWh. Koszt to zużycie w kWh pomnożone przez cenę 1 kWh z Twojej taryfy.</p></details>
+      <details><summary>Ile prądu zużywa lodówka?</summary>
+        <p>Nowoczesna lodówka z zamrażarką zużywa zwykle 150–300 kWh rocznie, czyli średnio 20–40 W przez całą dobę. Dokładną wartość znajdziesz na etykiecie energetycznej.</p></details>
+      <details><summary>Czy kalkulator uwzględnia opłaty stałe?</summary>
+        <p>Nie. Pokazuje koszt dodatkowych kWh: energię i opłaty zależne od zużycia. Opłaty stałe (abonament, opłata mocowa, opłata sieciowa stała) płacisz niezależnie od pracy urządzeń; pełny rachunek policzysz w kalkulatorze rachunku za prąd.</p></details>
+      <p class="hint disclaimer">Moce urządzeń to typowe wartości. Rzeczywiste zużycie zależy od modelu, klasy energetycznej i sposobu używania.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="wrap">
+    <nav class="footer-links"><a href="/o-nas">O nas i metodologia</a><a href="/poradniki/">Poradniki</a><a href="/taryfy/">Taryfy 2026</a><a href="/kontakt">Kontakt</a><a href="/polityka-prywatnosci">Polityka prywatności</a></nav>
+    <p>Dane taryfowe: <span id="year-label"></span>. Serwis nie jest powiązany z żadnym sprzedawcą ani dystrybutorem energii.</p>
+  </div></footer>
+
+  <script type="module" src="js/devices-app.js"></script>
+</body>
+</html>

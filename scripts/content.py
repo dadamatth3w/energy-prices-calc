@@ -72,7 +72,7 @@ def about(site):
       <p>Napisz na <a href="mailto:{CONTACT}">{CONTACT}</a>. Każde zgłoszenie błędnej stawki sprawdzamy w źródłowym dokumencie.</p>
     </section>"""
     return plain(site, "o-nas", "O nas i metodologia – skąd pochodzą stawki | Kalkulator Prądu",
-                 "Kto prowadzi Kalkulator Prądu, skąd pochodzą stawki taryf i jak liczymy rachunek za prąd.", body, "O nas i metodologia")
+                 "Kto prowadzi Kalkulator Prądu, skąd pochodzą stawki taryf (decyzje URE, taryfy operatorów, ceny PSE) i jak liczymy rachunek za prąd krok po kroku.", body, "O nas i metodologia")
 
 
 def contact(site):
@@ -84,7 +84,7 @@ def contact(site):
       <p>Przy zgłoszeniu błędu w stawkach podaj dystrybutora, sprzedawcę, grupę taryfową i, jeśli możesz, link do dokumentu ze stawką. Nie udzielamy porad prawnych ani nie pośredniczymy w zawieraniu umów.</p>
       <p>Informacje o tym, jak przetwarzamy dane z korespondencji, znajdziesz w <a href="/polityka-prywatnosci">polityce prywatności</a>.</p>
     </section>"""
-    return plain(site, "kontakt", "Kontakt | Kalkulator Prądu", "Skontaktuj się z redakcją Kalkulatora Prądu lub zgłoś nieaktualną stawkę.", body, "Kontakt")
+    return plain(site, "kontakt", "Kontakt – zgłoś błąd w stawkach | Kalkulator Prądu", "Napisz do Kalkulatora Prądu: pytanie, propozycja współpracy albo nieaktualna stawka w taryfie. Każde zgłoszenie sprawdzamy w dokumencie źródłowym.", body, "Kontakt")
 
 
 def privacy(site):
@@ -108,7 +108,7 @@ def privacy(site):
       <p>Masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, wniesienia sprzeciwu oraz skargi do Prezesa Urzędu Ochrony Danych Osobowych.</p>
     </section>"""
     return plain(site, "polityka-prywatnosci", "Polityka prywatności | Kalkulator Prądu",
-                 "Jak Kalkulator Prądu przetwarza dane: kalkulatory działają w przeglądarce, bez kont i formularzy.", body, "Polityka prywatności")
+                 "Jak Kalkulator Prądu przetwarza dane: kalkulatory liczą wszystko w Twojej przeglądarce, bez kont, formularzy i plików cookie do śledzenia.", body, "Polityka prywatności")
 
 
 # ---------------------------------------------------------------- guides
@@ -121,7 +121,7 @@ def guide_subscription(site):
     hi = max(s["subscription"][0] for s in sellers) * (1 + VAT)
     hip = max(s["subscription"][1] for s in sellers) * (1 + VAT)
     path = "poradniki/oplata-abonamentowa-za-prad"
-    title = "Opłata abonamentowa za prąd od grudnia 2026 – stawki PGE, Tauron, Enea, Energa"
+    title = "Opłata abonamentowa za prąd od grudnia 2026 – stawki"
     desc = f"Od grudnia 2026 opłatę abonamentową pobiera sprzedawca, nie dystrybutor. Stawki: od {zl(lo, 2)} do {zl(hi, 2)} brutto miesięcznie, dla prosumentów do {zl(hip, 2)}."
     body = f"""
     <section class="intro"><h1>Opłata abonamentowa za prąd od grudnia 2026</h1>
@@ -160,7 +160,7 @@ def guide_g11_g12(site):
             rows += (f'<tr><td><a href="/taryfy/{bp.slug(k, t)}">{e(d["name"])} {t}</a></td><td>{zl(g11, 2)}</td><td>{zl(day, 2)}</td>'
                      f'<td>{zl(night, 2)}</td><td>{pct(be25) if be25 is not None else "–"}</td><td>{pct(be40) if be40 is not None else "–"}</td></tr>')
     path = "poradniki/g11-czy-g12"
-    title = "G11 czy G12 – która taryfa się opłaca? Próg opłacalności dla każdego dystrybutora"
+    title = "G11 czy G12 – która taryfa się opłaca? Próg dla 5 dystrybutorów"
     desc = "G12 jest tańsza od G11, gdy wystarczająco dużo prądu zużywasz w tańszej strefie. Sprawdź próg dla PGE, Tauron, Enea, Energa i Stoen."
     body = f"""
     <section class="intro"><h1>G11 czy G12 – która taryfa się opłaca?</h1>
@@ -209,7 +209,7 @@ def guide_dynamic(site):
     months_rows = "".join(f"<tr><td>{MONTHS[m]}</td><td>{gross(v / 1000)}</td></tr>" for m, v in enumerate(by_month))
     hrs = lambda hs: ", ".join(f"{h}:00" for h in sorted(hs))
     path = "poradniki/czy-taryfa-dynamiczna-sie-oplaca"
-    title = "Czy taryfa dynamiczna się opłaca? Analiza cen godzinowych z 12 miesięcy"
+    title = "Czy taryfa dynamiczna się opłaca? Analiza 12 miesięcy cen"
     desc = f"Średnia cena giełdowa w okresie {period} wyniosła {gross(avg / 1000)}/kWh brutto, a w {pct(above)} godzin energia z marżą była droższa niż w taryfie G11."
     body = f"""
     <section class="intro"><h1>Czy taryfa dynamiczna się opłaca?</h1>
@@ -316,6 +316,53 @@ def guide_business(site):
     return guide(site, path, title, desc, body, faq, crumb="C11 czy C12a / C12b")
 
 
+def guide_kwh_price(site):
+    rows, g11_prices = "", []
+    for k, d in DATA["DISTRIBUTORS"].items():
+        for t in bp.published_tariffs(k):
+            zones = DATA["TARIFFS"][t]["zones"]
+            gv = bp.rates_gross_variable(k, t)
+            b = bp.bill(k, t, bp.split(bp.EXAMPLE_KWH, t))["toPay"]
+            unverified = DATA["SELLERS"][d["defaultSeller"]].get("incomplete")
+            if t == "G11" and not unverified:  # only official URE-approved prices in the headline range
+                g11_prices.append((gv[0], k))
+            zone_txt = "<br>".join(f"{e(z.lower())}: {zl(v, 2)}" for z, v in zip(zones, gv)) if len(zones) > 1 else zl(gv[0], 2)
+            rows += (f'<tr><td><a href="/taryfy/{bp.slug(k, t)}">{e(bp.short(k))} {t}</a>{"*" if unverified else ""}</td><td>{zone_txt}</td>'
+                     f'<td>{zl(b / bp.EXAMPLE_KWH, 2)}</td></tr>')
+    lo, hi = min(g11_prices), max(g11_prices)
+    path = "poradniki/ile-kosztuje-1-kwh-pradu"
+    title = f"Ile kosztuje 1 kWh prądu w {bp.YEAR}? Ceny u każdego dystrybutora"
+    desc = (f"Cena 1 kWh prądu w {bp.YEAR} w G11: od {zl(lo[0], 2)} ({bp.short(lo[1])}) do {zl(hi[0], 2)} ({bp.short(hi[1])}) brutto z dystrybucją. "
+            "Tabela dla G11, G12, G12w i G13.")
+    body = f"""
+    <section class="intro"><h1>Ile kosztuje 1 kWh prądu w {bp.YEAR}?</h1>
+      <p>Cena energii na rachunku to tylko część kosztu. Do każdej kWh dochodzą opłaty dystrybucyjne, które zależą od tego, gdzie mieszkasz. W taryfie G11 pełna cena 1 kWh to od {zl(lo[0], 2)} u {e(bp.short(lo[1]))} do {zl(hi[0], 2)} u {e(bp.short(hi[1]))}, brutto.</p></section>
+    <section class="card prose">
+      <h2>Cena 1 kWh w każdej taryfie</h2>
+      <p>Druga kolumna to koszt kolejnej kWh: energia u sprzedawcy z urzędu, akcyza, opłata sieciowa zmienna, jakościowa, OZE i kogeneracyjna, z VAT. Trzecia to średnia z opłatami stałymi przy zużyciu {bp.EXAMPLE_KWH} kWh rocznie.</p>
+      <div class="table-scroll"><table class="compare compare-wrap">
+        <thead><tr><th>Dystrybutor i taryfa</th><th>Cena kolejnej kWh</th><th>Średnio z opłatami stałymi</th></tr></thead>
+        <tbody>{rows}</tbody></table></div>
+      <p class="hint">Instalacja 3-fazowa, sprzedawca z urzędu. W taryfach dwustrefowych średnia zakłada typowy podział zużycia na strefy. * Stoen (Warszawa): cena energii E.ON nie jest zatwierdzana przez URE; podajemy ją według zestawień ofert.</p>
+      <h2>Z czego składa się cena 1 kWh</h2>
+      <ul>
+        <li><b>Energia</b> – cena sprzedawcy z taryfy zatwierdzonej przez URE, plus akcyza 5 zł/MWh.</li>
+        <li><b>Opłata sieciowa zmienna</b> – zależy od dystrybutora i strefy; to ona najbardziej różnicuje ceny między regionami.</li>
+        <li><b>Opłaty jakościowa, OZE i kogeneracyjna</b> – kilka groszy za kWh, takie same w całym kraju.</li>
+        <li><b>VAT 23%</b> od całości.</li>
+      </ul>
+      <p>Do tego co miesiąc płacisz opłaty stałe: sieciową stałą, mocową i abonamentową. Przy małym zużyciu podnoszą one średnią cenę kWh najbardziej.</p>
+      <p><a class="btn cta-btn" href="/">Policz swój rachunek</a> <a class="btn-ghost add-device" href="/kalkulator-zuzycia-pradu">Ile kosztuje praca urządzeń</a></p>
+    </section>"""
+    faq = [(f"Ile kosztuje 1 kWh prądu w {bp.YEAR}?",
+            f"W taryfie G11 razem z opłatami dystrybucyjnymi od {zl(lo[0], 2)} do {zl(hi[0], 2)} brutto, zależnie od dystrybutora. Do tego dochodzą opłaty stałe."),
+           ("Dlaczego cena kWh jest różna w różnych regionach?",
+            "Cena energii u sprzedawców z urzędu jest podobna w całym kraju, ale opłaty dystrybucyjne ustala każdy operator sieci osobno i to one różnicują ceny między regionami."),
+           ("Czy w taryfie G12 prąd jest tańszy?",
+            "W strefie nocnej tak, zwykle o połowę lub więcej, ale w strefie dziennej drożej niż w G11. Opłaca się, gdy dużą część energii zużywasz w tańszych godzinach.")]
+    return guide(site, path, title, desc, body, faq, crumb="Ile kosztuje 1 kWh")
+
+
 def guides_hub(site, guides):
     cards = "".join(f'<a class="tile" href="/{p}"><strong>{e(t)}</strong><span>{e(d)}</span></a>' for p, t, d in guides)
     body = f"""
@@ -353,11 +400,12 @@ def seller_page(site, seller_key):
     g11 = bp.bill(dso_key, "G11", [bp.EXAMPLE_KWH])["toPay"] if "G11" in tariffs else None
     warn = bp.seller_note(dso_key)
     path = f"sprzedawcy/{bp.seller_slug(seller_key)}"
-    title = f"{name} – cennik prądu {bp.YEAR}: ceny energii {', '.join(tariffs)}"
+    title = f"{name} – cennik prądu {bp.YEAR}: {', '.join(tariffs)}"
     first = s["prices"][tariffs[0]][0]
     desc = (f"Cennik {name} {bp.YEAR}: energia w {tariffs[0]} {zl((first + excise) * (1 + VAT), 2)} za kWh brutto"
             + (f", opłata abonamentowa {zl(reg * (1 + VAT), 2)} miesięcznie" if reg else "")
-            + f". Pełny koszt kWh z dystrybucją {e(bp.short(dso_key))} i przykładowy rachunek.")
+            + f". Pełna cena kWh z dystrybucją {e(bp.short(dso_key))}."
+            + ("" if reg else " Cennik spoza URE, sprawdź cenę w umowie."))
     body = f"""
     <section class="intro"><h1>{e(name)} – cennik prądu {bp.YEAR}</h1>
       <p>Ceny energii dla gospodarstw domowych {('w taryfie zatwierdzonej przez Prezesa URE' if not s.get('incomplete') else 'według cennika sprzedawcy')}. {e(name)} jest sprzedawcą z urzędu na obszarze {e(dso['name'])}: {e(dso['region'])}.</p></section>
@@ -390,7 +438,7 @@ def seller_page(site, seller_key):
 def build(site):
     """Return all pages as (url_path, file_path, html)."""
     sellers = [seller_page(site, k) for k in DATA["SELLERS"]]
-    guides = [guide_subscription(site), guide_g11_g12(site), guide_business(site), guide_dynamic(site), guide_2027(site)]
+    guides = [guide_kwh_price(site), guide_subscription(site), guide_g11_g12(site), guide_business(site), guide_dynamic(site), guide_2027(site)]
     meta = []
     for path, _, html in guides:
         title = htmllib.unescape(html.split("<h1>")[1].split("</h1>")[0])

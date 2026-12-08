@@ -199,6 +199,11 @@ def page(*, title, description, path, body, site, crumbs, faq=None, active="tary
   <meta property="og:url" content="{e(canonical)}">
   <meta property="og:title" content="{e(title)}">
   <meta property="og:description" content="{e(description)}">
+  <meta property="og:image" content="https://kalkulatorpradu.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
   <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
@@ -207,12 +212,13 @@ def page(*, title, description, path, body, site, crumbs, faq=None, active="tary
   <header class="site-header">
     <div class="wrap">
       <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span>Kalkulator Prądu</a>
-      <nav class="nav">
+      <nav class="nav" aria-label="Menu główne">
         <a href="/">Rachunek za prąd</a>
+        <a href="/kalkulator-zuzycia-pradu">Urządzenia</a>
         <a href="/kalkulator-pradu-dla-firm">Dla firm</a>
-        <a href="/symulator-fotowoltaiki">Fotowoltaika i magazyn</a>
+        <a href="/symulator-fotowoltaiki">Fotowoltaika</a>
         <a href="/taryfa-dynamiczna">Taryfa dynamiczna</a>
-        <a href="/taryfy/"{cur("taryfy")}>Taryfy {YEAR}</a>
+        <a href="/taryfy/"{cur("taryfy")}>Cenniki {YEAR}</a>
         <a href="/poradniki/"{cur("poradniki")}>Poradniki</a>
       </nav>
     </div>
@@ -304,11 +310,17 @@ def tariff_page(dso_key, tariff, site, examples):
     # Titles/descriptions use the words people search for ("cennik", brand short name)
     # and a concrete price, which is what earns the click in search results.
     gv = rates_gross_variable(dso_key, tariff)
-    price_txt = (f"{zl(gv[0], 2)} za kWh" if len(gv) == 1
-                 else " / ".join(f"{z.lower()} {zl(v, 2)}" for z, v in zip(zones, gv)) + " za kWh")
+    if len(gv) == 1:
+        price_txt = f"{zl(gv[0], 2)} za kWh"
+    elif len(gv) == 2:
+        price_txt = " / ".join(f"{z.lower()} {zl(v, 2)}" for z, v in zip(zones, gv)) + " za kWh"
+    else:
+        price_txt = f"od {zl(min(gv), 2)} do {zl(max(gv), 2)} za kWh"
     title = f"Taryfa {tariff} {short(dso_key)} {YEAR} – cennik prądu i cena za 1 kWh"
-    desc = (f"Cennik {tariff} {short(dso_key)} {YEAR}: {price_txt} brutto z dystrybucją. Opłaty stałe "
-            f"i przykładowy rachunek: {zl(b['toPay'])} rocznie przy {EXAMPLE_KWH} kWh.")
+    desc = (f"Cennik {tariff} {short(dso_key)} {YEAR}: {price_txt} brutto z dystrybucją. "
+            f"Rachunek przy {EXAMPLE_KWH} kWh: {zl(b['toPay'])} rocznie.")
+    if len(gv) == 1:
+        desc += " Opłaty stałe i porównanie z taryfami dwustrefowymi."
     body = f"""
     <section class="intro">
       <h1>Taryfa {tariff} {e(short(dso_key))} {YEAR} – cennik</h1>
@@ -386,8 +398,9 @@ def business_tariff_page(dso_key, tariff, site, examples):
     compare = "".join(f'<tr class="{"current" if t == tariff else ""}"><td><a href="{dso_key}-{t.lower()}">{t}</a>{" (ta strona)" if t == tariff else ""}</td><td>{zl(v)}</td><td>{zl(v / 12)}</td></tr>' for t, v in others)
     calc = f"/kalkulator-pradu-dla-firm?dso={dso_key}&tariff={tariff}"
     title = f"Taryfa {tariff} {short(dso_key)} {YEAR} – stawki dla firm i opłata mocowa"
-    desc = (f"Taryfa {tariff} {short(dso_key)} {YEAR}: dystrybucja {var_txt} zł/kWh netto, opłata stała {dec2(r['fixedPerKw'])} zł/kW miesięcznie, "
-            f"opłata mocowa {rate(BUS['capacityFeePerKwh'])} zł/kWh. Przykład dla biura: {zl(total)} netto rocznie.")
+    var_short = " / ".join(rate(v) for v in r["variable"])
+    desc = (f"{tariff} {short(dso_key)} {YEAR} dla firm: dystrybucja {var_short} zł/kWh netto, {dec2(r['fixedPerKw'])} zł/kW mocy umownej. "
+            f"Biuro 10 000 kWh: {zl(total)} netto rocznie.")
     body = f"""
     <section class="intro">
       <h1>Taryfa {tariff} {e(short(dso_key))} {YEAR} – stawki dla firm</h1>
@@ -516,7 +529,7 @@ def main():
     for old in OUT.glob("*.html"):
         old.unlink()
     # URLs as Cloudflare serves them: no ".html" (it 307-redirects foo.html -> foo).
-    examples, urls = [], ["", "kalkulator-pradu-dla-firm", "symulator-fotowoltaiki", "taryfa-dynamiczna", "taryfy/"]
+    examples, urls = [], ["", "kalkulator-zuzycia-pradu", "kalkulator-pradu-dla-firm", "symulator-fotowoltaiki", "taryfa-dynamiczna", "taryfy/"]
     (OUT / "index.html").write_text(hub_page(site), encoding="utf-8")
     for dso_key, dso in DATA["DISTRIBUTORS"].items():
         (OUT / f"{dso_key}.html").write_text(dso_page(dso_key, site), encoding="utf-8")
