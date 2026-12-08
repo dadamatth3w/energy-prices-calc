@@ -5,6 +5,7 @@ Two small Python scripts (standard library only) refresh data and generate the S
 
 ```
 index.html                    bill calculator (phase 1)
+kalkulator-pradu-dla-firm.html  business calculator, tariffs C11/C12a/C12b (net amounts, capacity in kW)
 symulator-fotowoltaiki.html   solar + battery "what if" simulator (phase 2)
 taryfa-dynamiczna.html        dynamic-price contract vs fixed tariff (phase 3)
 taryfy/                       GENERATED SEO pages: hub, one per distributor, one per distributor+tariff
@@ -93,6 +94,9 @@ Live domain: **https://kalkulatorpradu.com** (Cloudflare, deployed from the `mai
 | Enea | Taryfa Enea dla grupy G od 01.01.2026 | net, no excise |
 | Subscription fees (sellers) | URE decisions of 17.11.2026 | net |
 | E.ON (Stoen area) | Not URE-approved. G11 price and trade fee from comparison sites; G12/G12w unknown (flagged in UI). | net |
+| Business C11/C12a/C12b distribution | 2026 distribution tariffs approved by URE 17.12.2025: PGE pkt 7.4, Tauron pkt 7, Energa pkt 9.2, Enea pkt 7.1, Stoen pkt 7.4 (cross-checked: each operator's G11 net rate in the same document matches the verified gross sheets; C11 rates also match a comparison site) | net |
+| Business capacity fee | 0.2194 zł/kWh net on working days 07:00–22:00; coefficient 1 up to 16 kW | net |
+| Business energy prices | Not URE-regulated: user input. Default 0.70 zł/kWh is a labelled example; standard price lists ~0.80–0.99 | net |
 | Hourly market prices | PSE API `api.raporty.pse.pl/api/rce-pln`, 15-min RCE averaged to hours, Dec 2025 – Nov 2026 | zł/MWh |
 
 ## Known gaps / to verify

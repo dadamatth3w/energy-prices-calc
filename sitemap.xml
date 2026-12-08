@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://kalkulatorpradu.com/</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/kalkulator-pradu-dla-firm</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/symulator-fotowoltaiki</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfa-dynamiczna</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/</loc><lastmod>2026-12-08</lastmod></url>
@@ -9,25 +10,41 @@
   <url><loc>https://kalkulatorpradu.com/taryfy/pge-g12</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/pge-g12w</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/pge-g12n</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/pge-c11</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/pge-c12a</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/pge-c12b</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/tauron</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/tauron-g11</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/tauron-g12</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/tauron-g12w</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/tauron-g13</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/tauron-c11</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/tauron-c12a</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/tauron-c12b</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/energa</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/energa-g11</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/energa-g12</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/energa-g12w</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/energa-g12r</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/energa-c11</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/energa-c12a</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/energa-c12b</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/enea</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/enea-g11</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/enea-g12</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/enea-g12w</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/enea-c11</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/enea-c12a</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/enea-c12b</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/stoen</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/taryfy/stoen-g11</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/stoen-c11</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/stoen-c12a</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/taryfy/stoen-c12b</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/poradniki/</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/poradniki/oplata-abonamentowa-za-prad</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/poradniki/g11-czy-g12</loc><lastmod>2026-12-08</lastmod></url>
+  <url><loc>https://kalkulatorpradu.com/poradniki/taryfa-c11-czy-c12a-c12b</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/poradniki/czy-taryfa-dynamiczna-sie-oplaca</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/poradniki/ceny-pradu-2027</loc><lastmod>2026-12-08</lastmod></url>
   <url><loc>https://kalkulatorpradu.com/sprzedawcy/pge-obrot</loc><lastmod>2026-12-08</lastmod></url>

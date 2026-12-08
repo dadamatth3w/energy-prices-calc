@@ -15,7 +15,7 @@ ROOT = bp.ROOT
 DATA = bp.DATA
 VAT = bp.VAT
 NAT = bp.NAT
-e, zl, pct, rate = bp.e, bp.zl, bp.pct, bp.rate
+e, zl, pct, rate, dec2 = bp.e, bp.zl, bp.pct, bp.rate, bp.dec2
 PUBLISHED = "2026-12-04"
 CONTACT = "kontakt@kalkulatorpradu.com"
 MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"]
@@ -274,6 +274,48 @@ def guide_2027(site):
     return guide(site, path, title, desc, body, faq, crumb="Ceny prądu 2027")
 
 
+def guide_business(site):
+    ex = DATA["BUSINESS"]["example"]
+    rows = ""
+    for k, d in DATA["DISTRIBUTORS"].items():
+        tr = DATA["BUSINESS"]["distributors"][k]["tariffs"]
+        totals = {t: bp.business_example(k, t)[2]["totalNet"] for t in bp.BUS_TARIFFS}
+        best = min(totals, key=totals.get)
+        fmt = lambda t: " / ".join(rate(v) for v in tr[t]["variable"])
+        rows += (f'<tr><td><a href="/taryfy/{k}">{e(bp.short(k))}</a></td><td>{fmt("C11")}</td><td>{fmt("C12a")}</td><td>{fmt("C12b")}</td>'
+                 f'<td>{dec2(tr["C11"]["fixedPerKw"])}</td><td><a href="/taryfy/{k}-{best.lower()}">{best}</a></td></tr>')
+    path = "poradniki/taryfa-c11-czy-c12a-c12b"
+    title = "Taryfa C11 czy C12a / C12b – która taryfa na prąd dla firmy?"
+    desc = f"Porównanie taryf C11, C12a i C12b dla firm u PGE, Tauron, Enea, Energa i Stoen: stawki dystrybucji {bp.YEAR}, opłata mocowa i która taryfa wychodzi taniej."
+    body = f"""
+    <section class="intro"><h1>Taryfa C11 czy C12a / C12b – co wybrać w firmie?</h1>
+      <p>Firmy na niskim napięciu z mocą umowną do 40 kW rozliczają się w taryfach C11, C12a lub C12b. Różnią się podziałem doby na strefy i stawkami dystrybucji. Wybór dobrej taryfy to często kilkaset złotych rocznie różnicy bez zmiany sprzedawcy.</p></section>
+    <section class="card prose">
+      <h2>Czym różnią się taryfy</h2>
+      <ul>
+        <li><b>C11</b> – jedna stawka przez całą dobę. Bezpieczny wybór, gdy firma pracuje w typowych godzinach.</li>
+        <li><b>C12a</b> – droższy szczyt w dni robocze (rano ok. 7–13 i wieczorem), taniej w pozostałych godzinach i w weekendy.</li>
+        <li><b>C12b</b> – taniej w nocy (ok. 22–6) i ok. 13–15, podobnie jak G12 w domu.</li>
+      </ul>
+      <h2>Stawki dystrybucji {bp.YEAR} (netto, zł/kWh)</h2>
+      <div class="table-scroll"><table class="compare compare-wrap">
+        <thead><tr><th>Dystrybutor</th><th>C11</th><th>C12a szczyt / poza</th><th>C12b dzień / noc</th><th>Opłata stała [zł/kW/mies.]</th><th>Najtańsza dla biura*</th></tr></thead>
+        <tbody>{rows}</tbody></table></div>
+      <p class="hint">* Biuro czynne pn–pt ok. 8–17, {ex["annualKwh"]} kWh rocznie, {ex["kw"]} kW, ta sama cena energii we wszystkich strefach.</p>
+      <h2>Na co jeszcze zwrócić uwagę</h2>
+      <ul>
+        <li><b>Opłata mocowa</b> – firmy płacą {rate(DATA["BUSINESS"]["capacityFeePerKwh"])} zł netto za każdą kWh pobraną w dni robocze 7:00–22:00. W biurze to zwykle 70–80% zużycia.</li>
+        <li><b>Moc umowna</b> – opłata stała jest liczona za każdy kW. Zbyt wysoka moc umowna to stały, niepotrzebny koszt.</li>
+        <li><b>Cena energii</b> – dla firm nie ma taryfy zatwierdzanej przez URE. Jeśli Twoja umowa ma różne ceny w strefach, taryfa dwustrefowa może się opłacić bardziej niż w tabeli.</li>
+      </ul>
+      <p><a class="btn cta-btn" href="/kalkulator-pradu-dla-firm">Porównaj taryfy dla swojej firmy →</a></p>
+    </section>"""
+    faq = [("Czy taryfa C11 jest najtańsza dla firmy?", "Dla firm pracujących w typowych godzinach dnia często tak, ale przy pracy wieczorami, w nocy lub w weekendy taryfa C12a lub C12b bywa tańsza. Najlepiej policzyć to dla własnego profilu pracy."),
+           ("Jakie są godziny szczytu w taryfie C12a?", "Zwykle w dni robocze rano ok. 7–13 i wieczorem (zimą ok. 16–21, latem ok. 19–22). Dokładne godziny ustala dystrybutor."),
+           ("Ile wynosi opłata mocowa dla firm w 2026 roku?", f"{rate(DATA['BUSINESS']['capacityFeePerKwh'])} zł netto za kWh pobraną w dni robocze od 7:00 do 22:00, ze współczynnikiem 1 przy mocy umownej do 16 kW.")]
+    return guide(site, path, title, desc, body, faq, crumb="C11 czy C12a / C12b")
+
+
 def guides_hub(site, guides):
     cards = "".join(f'<a class="tile" href="/{p}"><strong>{e(t)}</strong><span>{e(d)}</span></a>' for p, t, d in guides)
     body = f"""
@@ -348,7 +390,7 @@ def seller_page(site, seller_key):
 def build(site):
     """Return all pages as (url_path, file_path, html)."""
     sellers = [seller_page(site, k) for k in DATA["SELLERS"]]
-    guides = [guide_subscription(site), guide_g11_g12(site), guide_dynamic(site), guide_2027(site)]
+    guides = [guide_subscription(site), guide_g11_g12(site), guide_business(site), guide_dynamic(site), guide_2027(site)]
     meta = []
     for path, _, html in guides:
         title = htmllib.unescape(html.split("<h1>")[1].split("</h1>")[0])

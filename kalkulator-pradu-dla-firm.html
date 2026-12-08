@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kalkulator prądu dla firm 2026 – taryfa C11, C12a, C12b</title>
+  <meta name="description" content="Policz koszt prądu w firmie: taryfy C11, C12a i C12b u PGE, Tauron, Enea, Energa i Stoen. Opłaty dystrybucyjne 2026, opłata mocowa, moc umowna i porównanie taryf – kwoty netto.">
+  <link rel="canonical" href="https://kalkulatorpradu.com/kalkulator-pradu-dla-firm">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:url" content="https://kalkulatorpradu.com/kalkulator-pradu-dla-firm">
+  <meta property="og:title" content="Kalkulator prądu dla firm 2026 – taryfa C11, C12a, C12b">
+  <meta property="og:description" content="Koszt prądu w firmie z opłatami dystrybucyjnymi 2026, opłatą mocową i porównaniem taryf C11, C12a, C12b.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kalkulator prądu dla firm","url":"https://kalkulatorpradu.com/kalkulator-pradu-dla-firm","applicationCategory":"FinanceApplication","operatingSystem":"Any","inLanguage":"pl-PL","offers":{"@type":"Offer","price":"0","priceCurrency":"PLN"},"publisher":{"@type":"Organization","name":"Kalkulator Prądu","url":"https://kalkulatorpradu.com/"}}</script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="logo" href="./">⚡ Kalkulator Prądu</a>
+      <nav class="nav">
+        <a href="./">Rachunek za prąd</a>
+        <a href="kalkulator-pradu-dla-firm" aria-current="page">Dla firm</a>
+        <a href="symulator-fotowoltaiki">Fotowoltaika i magazyn</a>
+        <a href="taryfa-dynamiczna">Taryfa dynamiczna</a>
+        <a href="taryfy/">Taryfy 2026</a>
+        <a href="poradniki/">Poradniki</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Kalkulator prądu dla firm: C11, C12a czy C12b?</h1>
+      <p>Policz roczny koszt energii w firmie na niskim napięciu (moc umowna do 40 kW): cena z Twojej umowy, opłaty dystrybucyjne według taryf 2026, opłata mocowa i opłaty stałe zależne od mocy umownej. Kwoty netto, bo firma odlicza VAT.</p>
+    </section>
+
+    <div class="layout">
+      <form id="form" class="inputs" autocomplete="off" novalidate>
+        <fieldset class="card">
+          <legend><span class="step">1</span> Przyłącze</legend>
+          <label class="field">
+            <span>Dystrybutor (OSD)</span>
+            <select id="dso"></select>
+            <small id="dso-region" class="hint"></small>
+          </label>
+          <label class="field">
+            <span>Obecna grupa taryfowa</span>
+            <select id="tariff"></select>
+            <small id="tariff-desc" class="hint"></small>
+          </label>
+          <label class="field">
+            <span>Moc umowna [kW]</span>
+            <input id="kw" type="number" min="1" max="40" step="0.5" value="15" inputmode="decimal">
+            <small class="hint">Na fakturze lub w umowie dystrybucyjnej. Od niej zależy opłata stała.</small>
+          </label>
+          <label class="field" id="coef-field" hidden>
+            <span>Współczynnik opłaty mocowej</span>
+            <select id="coef"></select>
+            <small class="hint">Powyżej 16 kW zależy od tego, jak równomiernie pobierasz energię (znajdziesz go na fakturze). Bez danych przyjmij 1.</small>
+          </label>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="step">2</span> Zużycie</legend>
+          <label class="field">
+            <span>Roczne zużycie [kWh]</span>
+            <input id="annual" type="number" min="100" step="100" value="10000" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>Rodzaj działalności</span>
+            <select id="profile"></select>
+            <small class="hint">Na tej podstawie dzielimy zużycie na strefy i godziny opłaty mocowej (dni robocze 7–22).</small>
+          </label>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend><span class="step">3</span> Cena energii z umowy</legend>
+          <label class="field">
+            <span>Cena energii [zł/kWh netto, z akcyzą]</span>
+            <input id="price" type="number" min="0" step="0.01" value="0.70" inputmode="decimal">
+            <small class="hint" id="price-hint"></small>
+          </label>
+          <label class="check">
+            <input id="zonal" type="checkbox">
+            <span>Mam różne ceny w strefach (C12a / C12b)</span>
+          </label>
+          <div id="zone-prices" class="stack" hidden>
+            <label class="field"><span>Strefa droższa (szczyt / dzień) [zł/kWh]</span><input id="price1" type="number" min="0" step="0.01" value="0.75" inputmode="decimal"></label>
+            <label class="field"><span>Strefa tańsza (poza szczytem / noc) [zł/kWh]</span><input id="price2" type="number" min="0" step="0.01" value="0.62" inputmode="decimal"></label>
+          </div>
+          <label class="field">
+            <span>Opłata handlowa sprzedawcy [zł/mies. netto]</span>
+            <input id="fee" type="number" min="0" step="1" value="35" inputmode="decimal">
+          </label>
+        </fieldset>
+      </form>
+
+      <section class="results" aria-live="polite">
+        <div class="card result-main">
+          <div class="label">Koszt prądu miesięcznie (netto, średnio)</div>
+          <div class="big" id="r-monthly">–</div>
+          <div class="sub" id="r-sub">–</div>
+          <div class="kpis kpis-3">
+            <div><span class="k-label">Średnio za 1 kWh netto</span><span class="k-val" id="r-perkwh">–</span></div>
+            <div><span class="k-label">Opłata mocowa rocznie</span><span class="k-val" id="r-capacity">–</span></div>
+            <div><span class="k-label">Rocznie brutto</span><span class="k-val" id="r-gross">–</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Z czego składa się koszt (netto, rocznie)</h2>
+          <div class="bar" id="r-bar"></div>
+          <table class="breakdown" id="r-table"></table>
+        </div>
+
+        <div class="card">
+          <h2>C11, C12a czy C12b?</h2>
+          <p class="hint" id="compare-hint"></p>
+          <div class="table-scroll"><table class="compare" id="r-compare"></table></div>
+        </div>
+
+        <div class="ad-slot" aria-hidden="true">Reklama</div>
+
+        <div class="card">
+          <h2 id="rates-title">Stawki dystrybucyjne</h2>
+          <div class="table-scroll"><table class="compare compare-wrap" id="r-rates"></table></div>
+          <p class="hint" id="rates-source"></p>
+        </div>
+
+        <div class="card share">
+          <button type="button" id="share" class="btn">Skopiuj link do wyniku</button>
+          <span id="share-msg" class="hint"></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="card faq">
+      <h2>Prąd dla firm: pytania i odpowiedzi</h2>
+      <details><summary>Czym różnią się taryfy C11, C12a i C12b?</summary>
+        <p>C11 ma jedną stawkę przez całą dobę. C12a dzieli dobę na szczyt (dni robocze rano i wieczorem) i pozostałe godziny, C12b na dzień i noc. Taryfy dwustrefowe opłacają się, gdy dużo energii zużywasz poza szczytem lub w nocy.</p></details>
+      <details><summary>Dlaczego ceny energii dla firm nie są w kalkulatorze z góry ustalone?</summary>
+        <p>Ceny energii dla firm nie są zatwierdzane przez URE. Każda firma ma cenę z własnej umowy lub z cennika standardowego sprzedawcy. Wpisz cenę z faktury; domyślne 0,70 zł/kWh netto to jedynie przykład oferty z gwarancją ceny.</p></details>
+      <details><summary>Jak liczona jest opłata mocowa dla firm?</summary>
+        <p>W 2026 r. firmy płacą 0,2194 zł netto za każdą kWh pobraną w dni robocze między 7:00 a 22:00. Przy mocy umownej do 16 kW współczynnik wynosi 1, powyżej 16 kW może być niższy, jeśli pobór jest równomierny.</p></details>
+      <details><summary>Co to jest moc umowna?</summary>
+        <p>To maksymalna moc, jaką firma może pobierać z sieci, zapisana w umowie dystrybucyjnej. Od niej zależy stała opłata sieciowa, płacona co miesiąc za każdy kW.</p></details>
+      <p class="hint disclaimer">Kalkulator ma charakter poglądowy. Stawki dystrybucyjne pochodzą z taryf operatorów na 2026 r. Rzeczywisty koszt zależy od warunków Twojej umowy sprzedaży.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="wrap">
+    <nav class="footer-links"><a href="/o-nas">O nas i metodologia</a><a href="/poradniki/">Poradniki</a><a href="/taryfy/">Taryfy 2026</a><a href="/kontakt">Kontakt</a><a href="/polityka-prywatnosci">Polityka prywatności</a></nav>
+    <p>Dane taryfowe: <span id="year-label"></span>. Serwis nie jest powiązany z żadnym sprzedawcą ani dystrybutorem energii.</p>
+  </div></footer>
+
+  <script type="module" src="js/business-app.js"></script>
+</body>
+</html>

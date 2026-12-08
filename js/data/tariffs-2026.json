@@ -21,6 +21,52 @@
       { "upTo": null, "fee": 24.05 }
     ]
   },
+  "BUSINESS": {
+    "_notes": [
+      "Low-voltage business tariffs C11/C12a/C12b (contracted capacity up to 40 kW). Distribution rates are NET, from the 2026 distribution tariffs approved by URE on 17.12.2025.",
+      "Fixed network charge is per kW of contracted capacity per month (zł/kW/m-c).",
+      "Capacity fee: zł/kWh net x energy used on working days 07:00-22:00 x coefficient (1 up to 16 kW; above 16 kW 0.17/0.5/0.83/1 per art. 69 of the capacity market act).",
+      "Business energy prices are not URE-regulated; the calculator takes the user's contract price. Defaults are labelled examples."
+    ],
+    "capacityFeePerKwh": 0.2194,
+    "capacityCoefficients": [1, 0.83, 0.5, 0.17],
+    "defaults": { "energyPrice": 0.70, "tradeFee": 35, "kw": 15, "annualKwh": 10000 },
+    "standardPriceRange": [0.80, 0.99],
+    "tariffs": {
+      "C11": { "name": "C11", "zones": ["Całodobowa"], "desc": "Jedna stawka przez całą dobę. Najprostsza taryfa dla firm." },
+      "C12a": { "name": "C12a", "zones": ["Szczytowa", "Pozaszczytowa"], "desc": "Droższe szczyty w dni robocze (rano ok. 7–13 i wieczorem), taniej w pozostałych godzinach i w weekendy." },
+      "C12b": { "name": "C12b", "zones": ["Dzienna", "Nocna"], "desc": "Taniej w nocy (ok. 22–6) i ok. 13–15, jak G12 dla domu." }
+    },
+    "example": {
+      "label": "biuro (pn–pt ok. 8–17)",
+      "_source": "shares and capacityHoursShare taken from the 'office' hourly profile in js/simulate.js",
+      "annualKwh": 10000, "kw": 15, "energyPrice": 0.70, "tradeFee": 35,
+      "shares": { "C11": [1], "C12a": [0.48, 0.52], "C12b": [0.70, 0.30] },
+      "capacityHoursShare": 0.74
+    },
+    "distributors": {
+      "pge": { "source": "Taryfa PGE Dystrybucja 2026, pkt 7.4 (decyzja Prezesa URE z 17.12.2025)", "tariffs": {
+        "C11": { "variable": [0.2568], "fixedPerKw": 6.54 },
+        "C12a": { "variable": [0.3173, 0.1855], "fixedPerKw": 7.43 },
+        "C12b": { "variable": [0.3347, 0.0864], "fixedPerKw": 7.43 } } },
+      "tauron": { "source": "Taryfa TAURON Dystrybucja 2026, pkt 7", "tariffs": {
+        "C11": { "variable": [0.2283], "fixedPerKw": 5.73 },
+        "C12a": { "variable": [0.2333, 0.1762], "fixedPerKw": 5.73 },
+        "C12b": { "variable": [0.2152, 0.1651], "fixedPerKw": 5.73 } } },
+      "energa": { "source": "Taryfa Energa-Operator 2026, pkt 9.2 (Biuletyn URE nr 271)", "tariffs": {
+        "C11": { "variable": [0.4045], "fixedPerKw": 8.08 },
+        "C12a": { "variable": [0.5094, 0.1482], "fixedPerKw": 8.08 },
+        "C12b": { "variable": [0.4433, 0.0983], "fixedPerKw": 8.08 } } },
+      "enea": { "source": "Taryfa Enea Operator 2026, pkt 7.1 (jedna stawka zmienna dla obu stref C12a/C12b)", "tariffs": {
+        "C11": { "variable": [0.2304], "fixedPerKw": 7.41 },
+        "C12a": { "variable": [0.1967, 0.1967], "fixedPerKw": 7.41 },
+        "C12b": { "variable": [0.1967, 0.1967], "fixedPerKw": 7.41 } } },
+      "stoen": { "source": "Taryfa Stoen Operator 2026, pkt 7.4", "tariffs": {
+        "C11": { "variable": [0.2562], "fixedPerKw": 7.72 },
+        "C12a": { "variable": [0.3027, 0.1611], "fixedPerKw": 7.72 },
+        "C12b": { "variable": [0.3226, 0.1005], "fixedPerKw": 7.72 } } }
+    }
+  },
   "TARIFFS": {
     "G11": { "name": "G11", "zones": ["Całodobowa"], "desc": "Jedna cena przez całą dobę." },
     "G12": { "name": "G12", "zones": ["Dzienna", "Nocna"], "desc": "Tańsza strefa zwykle w nocy (ok. 22–6) i 2 godziny po południu (ok. 13–15). Dokładne godziny zależą od dystrybutora." },

@@ -36,6 +36,41 @@ const SHAPES = {
     weekend: [1.3, 1.3, 1.2, 1.0, .8, .45, .5, .7, .9, 1.0, 1.0, 1.0, 1.05, 1.0, .9, .85, .9, 1.05, 1.15, 1.2, 1.15, 1.0, 1.1, 1.3],
     season: 0.3,
   },
+  // ---- business profiles (C tariffs)
+  office: { // biuro, pn–pt ok. 8–17
+    weekday: [.2, .2, .2, .2, .2, .22, .35, .7, 1.0, 1.0, 1.0, 1.0, .95, 1.0, 1.0, 1.0, .9, .55, .3, .25, .22, .2, .2, .2],
+    weekend: [.2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2, .2],
+    season: 0.25,
+  },
+  shop: { // sklep lub usługi, pn–sob ok. 9–20, chłodnictwo w nocy
+    weekday: [.3, .3, .3, .3, .3, .3, .35, .5, .85, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, .95, .7, .4, .32, .3],
+    weekend: [.3, .3, .3, .3, .3, .3, .3, .35, .55, .7, .7, .7, .7, .7, .6, .45, .35, .32, .3, .3, .3, .3, .3, .3],
+    season: 0.15,
+  },
+  gastro: { // gastronomia, codziennie ok. 11–23
+    weekday: [.3, .25, .25, .25, .25, .25, .3, .4, .5, .6, .75, .95, 1.1, 1.1, .95, .85, .9, 1.05, 1.15, 1.15, 1.05, .9, .6, .4],
+    weekend: [.3, .25, .25, .25, .25, .25, .3, .35, .45, .6, .8, 1.0, 1.2, 1.2, 1.05, .95, 1.0, 1.15, 1.25, 1.25, 1.1, .95, .65, .45],
+    season: 0.1,
+  },
+  workshop: { // warsztat lub produkcja na jedną zmianę, pn–pt ok. 6–15
+    weekday: [.12, .12, .12, .12, .12, .3, .9, 1.0, 1.0, 1.0, 1.0, 1.0, .95, 1.0, 1.0, .5, .2, .15, .12, .12, .12, .12, .12, .12],
+    weekend: [.12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12, .12],
+    season: 0.2,
+  },
+  allDay: { // praca całodobowa (chłodnia, serwerownia)
+    weekday: [.95, .95, .95, .95, .95, .95, .98, 1.0, 1.02, 1.03, 1.04, 1.05, 1.05, 1.05, 1.04, 1.03, 1.02, 1.0, 1.0, .99, .98, .97, .96, .95],
+    weekend: [.95, .95, .95, .95, .95, .95, .96, .98, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, .99, .98, .97, .96, .96, .95, .95],
+    season: 0.1,
+  },
+};
+
+/** Business profile labels (Polish), in display order. */
+export const BUSINESS_PROFILES = {
+  office: "Biuro (pn–pt ok. 8–17)",
+  shop: "Sklep lub usługi (pn–sob ok. 9–20)",
+  gastro: "Gastronomia (codziennie ok. 11–23)",
+  workshop: "Warsztat / produkcja na 1 zmianę (pn–pt ok. 6–15)",
+  allDay: "Praca całodobowa (chłodnia, serwerownia)",
 };
 
 /** Deterministic pseudo-random generator (mulberry32). */
@@ -127,11 +162,29 @@ export function zoneOf(tariff, c) {
       if (summer ? h >= 19 && h < 22 : h >= 16 && h < 21) return 1;
       return 2;
     }
+    case "C11": return 0;
+    case "C12b": return g12cheap ? 1 : 0;
+    case "C12a": { // peak: working days, morning 7–13 and evening peak (winter 16–21, summer 19–22)
+      if (weekend) return 1;
+      const summer = m >= 3 && m <= 8;
+      const peak = (h >= 7 && h < 13) || (summer ? h >= 19 && h < 22 : h >= 16 && h < 21);
+      return peak ? 0 : 1;
+    }
     default: throw new Error(`Unknown tariff ${tariff}`);
   }
 }
 
-const ZONE_COUNT = { G11: 1, G12: 2, G12w: 2, G12n: 2, G12r: 2, G13: 3 };
+const ZONE_COUNT = { G11: 1, G12: 2, G12w: 2, G12n: 2, G12r: 2, G13: 3, C11: 1, C12a: 2, C12b: 2 };
+
+/** kWh used on working days 07:00–22:00: the base of the business capacity fee. */
+export function capacityHoursKwh(load) {
+  let kwh = 0;
+  for (let i = 0; i < CAL.length; i++) {
+    const c = CAL[i];
+    if (!c.weekend && c.h >= 7 && c.h < 22) kwh += load[i];
+  }
+  return kwh;
+}
 
 /**
  * Run the year. Returns totals and grid import split by tariff zones for every tariff.

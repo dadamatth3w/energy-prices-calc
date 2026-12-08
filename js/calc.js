@@ -2,7 +2,7 @@
 // All amounts are annual unless stated otherwise. Internally everything is net;
 // VAT is applied to the totals, which is how Polish bills are computed.
 
-import { VAT, NATIONAL, DISTRIBUTORS, SELLERS, PROFILES, SOLAR_ZONE_SHARE, TARIFFS } from "./data/tariffs-2026.js";
+import { VAT, NATIONAL, DISTRIBUTORS, SELLERS, PROFILES, SOLAR_ZONE_SHARE, TARIFFS, BUSINESS } from "./data/tariffs-2026.js";
 
 const net = (value, isGross) => (isGross ? value / (1 + VAT) : value);
 const sum = (arr) => arr.reduce((a, b) => a + b, 0);
@@ -136,6 +136,49 @@ export function compareTariffs({ dsoKey, sellerKey, currentTariff, drawn, profil
       return { tariff: t, name: TARIFFS[t].name, isCurrent, toPay: bill.toPay, monthly: bill.monthly };
     })
     .sort((a, b) => a.toPay - b.toPay);
+}
+
+// ---------------------------------------------------------------- business (C11/C12a/C12b)
+
+export const BUSINESS_TARIFFS = Object.keys(BUSINESS.tariffs);
+
+/**
+ * Annual business bill, all amounts NET (firms deduct VAT); gross given for reference.
+ * @param {object} p
+ * @param {string} p.dsoKey
+ * @param {string} p.tariff        C11 | C12a | C12b
+ * @param {number[]} p.drawn       kWh per zone
+ * @param {number} p.capacityKwh   kWh used on working days 07:00–22:00 (capacity fee base)
+ * @param {number} p.kw            contracted capacity (moc umowna)
+ * @param {number[]} p.energyPrices net zł/kWh per zone, incl. excise (as in business offers)
+ * @param {number} p.tradeFee      seller's monthly fee, net
+ * @param {number} p.coefficient   capacity fee coefficient (1 up to 16 kW)
+ */
+export function computeBusinessBill(p) {
+  const dso = DISTRIBUTORS[p.dsoKey];
+  const rates = BUSINESS.distributors[p.dsoKey].tariffs[p.tariff];
+  const total = sum(p.drawn);
+  const quality = net(dso.quality, dso.vat);
+  const parts = {
+    energy: sum(p.drawn.map((kwh, i) => kwh * p.energyPrices[i])),
+    networkVariable: sum(p.drawn.map((kwh, i) => kwh * rates.variable[i])),
+    otherVariable: total * (quality + NATIONAL.ozePerKwh + NATIONAL.cogenerationPerKwh),
+    fixed: 12 * rates.fixedPerKw * p.kw,
+    capacity: p.capacityKwh * BUSINESS.capacityFeePerKwh * p.coefficient,
+    sellerFixed: 12 * p.tradeFee,
+  };
+  const totalNet = sum(Object.values(parts));
+  return {
+    parts, totalNet, totalGross: totalNet * (1 + VAT),
+    monthlyNet: totalNet / 12,
+    perKwhNet: total ? totalNet / total : 0,
+  };
+}
+
+/** Energy prices for a tariff: per-zone prices if given for a 2-zone tariff, else one price for all zones. */
+export function businessEnergyPrices(tariff, single, zonePrices) {
+  const zones = BUSINESS.tariffs[tariff].zones.length;
+  return zones > 1 && zonePrices ? zonePrices.slice(0, zones) : new Array(zones).fill(single);
 }
 
 export { round2 };

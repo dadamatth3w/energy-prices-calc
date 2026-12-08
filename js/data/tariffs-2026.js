@@ -9,5 +9,5 @@ const data = await fetch(new URL("./tariffs-2026.json", import.meta.url)).then((
 for (const band of data.NATIONAL.capacityFeeBands) if (band.upTo === null) band.upTo = Infinity;
 
 export const {
-  YEAR_LABEL, VAT, NATIONAL, TARIFFS, PROFILES, SOLAR_ZONE_SHARE, DISTRIBUTORS, SELLERS,
+  YEAR_LABEL, VAT, NATIONAL, TARIFFS, PROFILES, SOLAR_ZONE_SHARE, DISTRIBUTORS, SELLERS, BUSINESS,
 } = data;

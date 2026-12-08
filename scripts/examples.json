@@ -39,6 +39,47 @@
   "toPay": 3008.94245
  },
  {
+  "kind": "business",
+  "dso": "pge",
+  "tariff": "C11",
+  "drawn": [
+   10000
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 13223.467317073171
+ },
+ {
+  "kind": "business",
+  "dso": "pge",
+  "tariff": "C12a",
+  "drawn": [
+   4800.0,
+   5200.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 13303.307317073171
+ },
+ {
+  "kind": "business",
+  "dso": "pge",
+  "tariff": "C12b",
+  "drawn": [
+   7000.0,
+   3000.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 13417.76731707317
+ },
+ {
   "dso": "tauron",
   "tariff": "G11",
   "drawn": [
@@ -77,6 +118,47 @@
   ],
   "phases": 3,
   "toPay": 2657.64545
+ },
+ {
+  "kind": "business",
+  "dso": "tauron",
+  "tariff": "C11",
+  "drawn": [
+   10000
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 12792.66731707317
+ },
+ {
+  "kind": "business",
+  "dso": "tauron",
+  "tariff": "C12a",
+  "drawn": [
+   4800.0,
+   5200.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 12545.747317073172
+ },
+ {
+  "kind": "business",
+  "dso": "tauron",
+  "tariff": "C12b",
+  "drawn": [
+   7000.0,
+   3000.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 12511.36731707317
  },
  {
   "dso": "energa",
@@ -118,6 +200,47 @@
   "toPay": 3159.6699999999996
  },
  {
+  "kind": "business",
+  "dso": "energa",
+  "tariff": "C11",
+  "drawn": [
+   10000
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 14977.667317073172
+ },
+ {
+  "kind": "business",
+  "dso": "energa",
+  "tariff": "C12a",
+  "drawn": [
+   4800.0,
+   5200.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 14148.42731707317
+ },
+ {
+  "kind": "business",
+  "dso": "energa",
+  "tariff": "C12b",
+  "drawn": [
+   7000.0,
+   3000.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 14330.667317073172
+ },
+ {
   "dso": "enea",
   "tariff": "G11",
   "drawn": [
@@ -147,6 +270,47 @@
   "toPay": 3019.210925
  },
  {
+  "kind": "business",
+  "dso": "enea",
+  "tariff": "C11",
+  "drawn": [
+   10000
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 13116.067317073172
+ },
+ {
+  "kind": "business",
+  "dso": "enea",
+  "tariff": "C12a",
+  "drawn": [
+   4800.0,
+   5200.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 12779.067317073172
+ },
+ {
+  "kind": "business",
+  "dso": "enea",
+  "tariff": "C12b",
+  "drawn": [
+   7000.0,
+   3000.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 12779.067317073172
+ },
+ {
   "dso": "stoen",
   "tariff": "G11",
   "drawn": [
@@ -154,5 +318,46 @@
   ],
   "phases": 3,
   "toPay": 3113.4743999999996
+ },
+ {
+  "kind": "business",
+  "dso": "stoen",
+  "tariff": "C11",
+  "drawn": [
+   10000
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 13429.16
+ },
+ {
+  "kind": "business",
+  "dso": "stoen",
+  "tariff": "C12a",
+  "drawn": [
+   4800.0,
+   5200.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 13157.84
+ },
+ {
+  "kind": "business",
+  "dso": "stoen",
+  "tariff": "C12b",
+  "drawn": [
+   7000.0,
+   3000.0
+  ],
+  "capacityKwh": 7400.0,
+  "kw": 15,
+  "energyPrice": 0.7,
+  "tradeFee": 35,
+  "totalNet": 13426.86
  }
 ]

@@ -135,10 +135,34 @@ near("Dynamic = fixed when market price equals tariff price", dynSame.toPay, fix
 // ---------- Generated SEO pages must agree with the JS engine ----------
 const examples = await fetch("./scripts/examples.json").then((r) => r.json());
 truthy(`Reference bills from build_pages.py loaded (${examples.length})`, examples.length >= 15);
+const { computeBusinessBill } = await import("./js/calc.js");
 for (const ex of examples) {
+  if (ex.kind === "business") {
+    const b = computeBusinessBill({ dsoKey: ex.dso, tariff: ex.tariff, drawn: ex.drawn, capacityKwh: ex.capacityKwh, kw: ex.kw,
+      energyPrices: ex.drawn.map(() => ex.energyPrice), tradeFee: ex.tradeFee, coefficient: 1 });
+    near(`Business page ${ex.dso}-${ex.tariff}: Python = JS`, b.totalNet, ex.totalNet, 0.01);
+    continue;
+  }
   const b = computeBill({ drawn: ex.drawn, rates: defaultRates(ex.dso, DISTRIBUTORS[ex.dso].defaultSeller, ex.tariff), phases: ex.phases, prosumer: "none", fed: 0, nmRatio: 0.8, rce: 0, rceCoef: false });
   near(`Page ${ex.dso}-${ex.tariff}: Python = JS`, b.toPay, ex.toPay, 0.01);
 }
+
+// ---------- Business tariffs (hand-calculated) ----------
+// PGE C11, 10 000 kWh, 15 kW, 7 400 kWh in capacity hours, 0.70 zł/kWh, 35 zł fee:
+// energy 7000; network 10000*0.2568 = 2568; other 10000*(0.0408/1.23 + 0.0073 + 0.003) = 434.72;
+// fixed 12*6.54*15 = 1177.20; capacity 7400*0.2194 = 1623.56; fee 420 -> 13 223.48 net
+const pb = computeBusinessBill({ dsoKey: "pge", tariff: "C11", drawn: [10000], capacityKwh: 7400, kw: 15, energyPrices: [0.70], tradeFee: 35, coefficient: 1 });
+near("Business PGE C11 total net", pb.totalNet, 13223.48, 0.05);
+near("Business capacity fee", pb.parts.capacity, 1623.56, 0.01);
+near("Business fixed charge scales with kW", computeBusinessBill({ dsoKey: "pge", tariff: "C11", drawn: [10000], capacityKwh: 7400, kw: 30, energyPrices: [0.70], tradeFee: 35, coefficient: 1 }).parts.fixed, 2354.40, 0.01);
+const { splitByZones, capacityHoursKwh } = await import("./js/simulate.js");
+const office = loadProfile({ annualKwh: 10000, profile: "office" });
+near("Office profile sums to annual kWh", sumArr(office), 10000, 0.01);
+near("C12a zones sum to total", sumArr(splitByZones(office, "C12a")), 10000, 0.01);
+const capShare = capacityHoursKwh(office) / 10000;
+truthy(`Office: most energy in capacity hours (${Math.round(capShare * 100)}%)`, capShare > 0.6 && capShare < 0.9);
+const allDayShare = capacityHoursKwh(loadProfile({ annualKwh: 10000, profile: "allDay" })) / 10000;
+truthy(`24h load: ~45% in capacity hours (${Math.round(allDayShare * 100)}%)`, allDayShare > 0.4 && allDayShare < 0.5);
 
 out.innerHTML += `\n<b>${pass} passed, ${fail} failed</b>`;
 document.title = fail ? `FAIL (${fail})` : `PASS (${pass})`;

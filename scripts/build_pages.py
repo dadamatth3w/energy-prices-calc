@@ -68,6 +68,34 @@ def bill(dso_key, tariff, drawn, phases=EXAMPLE_PHASES):
     return {"gross": {k: v * (1 + VAT) for k, v in parts.items()}, "toPay": total_net * (1 + VAT)}
 
 
+BUS = DATA["BUSINESS"]
+BUS_TARIFFS = list(BUS["tariffs"])
+
+
+def business_bill(dso_key, tariff, drawn, capacity_kwh, kw, prices, trade_fee, coefficient=1):
+    """Mirrors computeBusinessBill() in js/calc.js. All NET."""
+    dso = DATA["DISTRIBUTORS"][dso_key]
+    r = BUS["distributors"][dso_key]["tariffs"][tariff]
+    total = sum(drawn)
+    parts = {
+        "energy": sum(k * p for k, p in zip(drawn, prices)),
+        "networkVariable": sum(k * v for k, v in zip(drawn, r["variable"])),
+        "otherVariable": total * (net(dso["quality"], dso["vat"]) + NAT["ozePerKwh"] + NAT["cogenerationPerKwh"]),
+        "fixed": 12 * r["fixedPerKw"] * kw,
+        "capacity": capacity_kwh * BUS["capacityFeePerKwh"] * coefficient,
+        "sellerFixed": 12 * trade_fee,
+    }
+    return {"parts": parts, "totalNet": sum(parts.values())}
+
+
+def business_example(dso_key, tariff):
+    ex = BUS["example"]
+    drawn = [ex["annualKwh"] * s for s in ex["shares"][tariff]]
+    cap = ex["annualKwh"] * ex["capacityHoursShare"]
+    prices = [ex["energyPrice"]] * len(drawn)
+    return drawn, cap, business_bill(dso_key, tariff, drawn, cap, ex["kw"], prices, ex["tradeFee"])
+
+
 def split(total, tariff, profile="standard"):
     return [total * s for s in DATA["PROFILES"][profile]["split"][tariff]]
 
@@ -93,6 +121,10 @@ def zl(x, dec=0):
 
 def rate(x):
     return f"{x:.4f}".replace(".", ",")
+
+
+def dec2(x):
+    return f"{x:.2f}".replace(".", ",")
 
 
 def pct(x):
@@ -177,6 +209,7 @@ def page(*, title, description, path, body, site, crumbs, faq=None, active="tary
       <a class="logo" href="/">⚡ Kalkulator Prądu</a>
       <nav class="nav">
         <a href="/">Rachunek za prąd</a>
+        <a href="/kalkulator-pradu-dla-firm">Dla firm</a>
         <a href="/symulator-fotowoltaiki">Fotowoltaika i magazyn</a>
         <a href="/taryfa-dynamiczna">Taryfa dynamiczna</a>
         <a href="/taryfy/"{cur("taryfy")}>Taryfy {YEAR}</a>
@@ -333,6 +366,75 @@ def rates_gross_variable(dso_key, tariff):
     return [(a + b + r["quality"] + NAT["ozePerKwh"] + NAT["cogenerationPerKwh"]) * (1 + VAT) for a, b in zip(r["energy"], r["distVariable"])]
 
 
+def business_tariff_page(dso_key, tariff, site, examples):
+    dso = DATA["DISTRIBUTORS"][dso_key]
+    meta = BUS["tariffs"][tariff]
+    zones = meta["zones"]
+    r = BUS["distributors"][dso_key]["tariffs"][tariff]
+    ex = BUS["example"]
+    q = net(dso["quality"], dso["vat"])
+    drawn, cap, b = business_example(dso_key, tariff)
+    examples.append({"kind": "business", "dso": dso_key, "tariff": tariff, "drawn": drawn, "capacityKwh": cap,
+                     "kw": ex["kw"], "energyPrice": ex["energyPrice"], "tradeFee": ex["tradeFee"], "totalNet": b["totalNet"]})
+    total = b["totalNet"]
+    others = sorted(((t, business_example(dso_key, t)[2]["totalNet"]) for t in BUS_TARIFFS), key=lambda x: x[1])
+    var_txt = " / ".join(f"{z.lower()} {rate(v)}" for z, v in zip(zones, r["variable"])) if len(zones) > 1 else rate(r["variable"][0])
+    rate_rows = "".join(f"<tr><td>Opłata sieciowa zmienna – {e(z.lower())}</td><td>{rate(v)} zł/kWh</td></tr>" for z, v in zip(zones, r["variable"]))
+    labels = [("Energia (przykładowa cena)", "energy"), ("Dystrybucja zmienna", "networkVariable"), ("Opłaty jakościowa, OZE, kogeneracyjna", "otherVariable"),
+              ("Opłata mocowa (dni robocze 7–22)", "capacity"), ("Opłata stała za moc umowną", "fixed"), ("Opłata handlowa", "sellerFixed")]
+    breakdown = "".join(f"<tr><td>{n}</td><td>{zl(b['parts'][k])}</td><td>{pct(b['parts'][k] / total)}</td></tr>" for n, k in labels)
+    compare = "".join(f'<tr class="{"current" if t == tariff else ""}"><td><a href="{dso_key}-{t.lower()}">{t}</a>{" (ta strona)" if t == tariff else ""}</td><td>{zl(v)}</td><td>{zl(v / 12)}</td></tr>' for t, v in others)
+    calc = f"/kalkulator-pradu-dla-firm?dso={dso_key}&tariff={tariff}"
+    title = f"Taryfa {tariff} {short(dso_key)} {YEAR} – stawki dla firm i opłata mocowa"
+    desc = (f"Taryfa {tariff} {short(dso_key)} {YEAR}: dystrybucja {var_txt} zł/kWh netto, opłata stała {dec2(r['fixedPerKw'])} zł/kW miesięcznie, "
+            f"opłata mocowa {rate(BUS['capacityFeePerKwh'])} zł/kWh. Przykład dla biura: {zl(total)} netto rocznie.")
+    body = f"""
+    <section class="intro">
+      <h1>Taryfa {tariff} {e(short(dso_key))} {YEAR} – stawki dla firm</h1>
+      <p>{e(meta["desc"])} Dystrybutor: {e(dso["name"])}, obszar: {e(dso["region"])}. Dotyczy firm na niskim napięciu z mocą umowną do 40 kW.</p>
+    </section>
+    <div class="kpi-strip">
+      <div><span class="k-label">Dystrybucja zmienna [zł/kWh netto]</span><span class="k-val">{var_txt}</span></div>
+      <div><span class="k-label">Opłata stała</span><span class="k-val">{dec2(r["fixedPerKw"])} zł/kW/mies.</span></div>
+      <div><span class="k-label">Przykład: biuro, rocznie netto</span><span class="k-val">{zl(total)}</span></div>
+    </div>
+    <section class="card"><h2>Stawki {tariff} w {YEAR} (netto)</h2>
+      <div class="table-scroll"><table class="compare rates-table"><tbody>
+        {rate_rows}
+        <tr><td>Opłata jakościowa</td><td>{rate(q)} zł/kWh</td></tr>
+        <tr><td>Opłata OZE + kogeneracyjna</td><td>{rate(NAT["ozePerKwh"] + NAT["cogenerationPerKwh"])} zł/kWh</td></tr>
+        <tr><td>Opłata mocowa (energia pobrana w dni robocze 7:00–22:00)</td><td>{rate(BUS["capacityFeePerKwh"])} zł/kWh</td></tr>
+        <tr><td>Składnik stały stawki sieciowej</td><td>{dec2(r["fixedPerKw"])} zł/kW mocy umownej/mies.</td></tr>
+      </tbody></table></div>
+      <p class="hint">Źródło: {e(BUS["distributors"][dso_key]["source"])}. Opłata mocowa: współczynnik 1 przy mocy umownej do 16 kW. Cena energii zależy od umowy ze sprzedawcą (dla firm nie ma taryfy URE).</p>
+    </section>
+    <section class="card">
+      <h2>Przykład: {e(ex["label"])}, {ex["annualKwh"]:,} kWh rocznie</h2>
+      <p class="hint">Moc umowna {ex["kw"]} kW, przykładowa cena energii {dec2(ex["energyPrice"])} zł/kWh netto (wpisz swoją w kalkulatorze), opłata handlowa {ex["tradeFee"]} zł/mies. Kwoty netto.</p>
+      <table class="compare breakdown"><tbody>{breakdown}<tr class="sum"><td>Razem netto</td><td>{zl(total)}</td><td></td></tr></tbody></table>
+      <a class="btn cta-btn" href="{e(calc)}">Policz dla swojej firmy →</a>
+    </section>
+    <section class="card">
+      <h2>{e(short(dso_key))}: C11, C12a czy C12b dla tego przykładu?</h2>
+      <table class="compare"><thead><tr><th>Taryfa</th><th>Rocznie netto</th><th>Miesięcznie</th></tr></thead><tbody>{compare}</tbody></table>
+      <p class="hint">Ta sama cena energii we wszystkich strefach. Przy innym profilu pracy wynik może być inny – sprawdź w kalkulatorze.</p>
+    </section>
+    <div class="ad-slot" aria-hidden="true">Reklama</div>
+    <section class="card related"><h2>Zobacz też</h2><ul>
+      <li><a href="/poradniki/taryfa-c11-czy-c12a-c12b">C11 czy C12a / C12b – która taryfa dla firmy?</a></li>
+      <li><a href="{dso_key}">Wszystkie taryfy {e(short(dso_key))}</a></li>
+      <li><a href="/kalkulator-pradu-dla-firm">Kalkulator prądu dla firm</a></li>
+    </ul></section>""".replace(f"{ex['annualKwh']:,}", f"{ex['annualKwh']:,}".replace(",", " "))
+    faq = [(f"Ile kosztuje dystrybucja w taryfie {tariff} {short(dso_key)} w {YEAR}?",
+            f"Opłata sieciowa zmienna to {var_txt} zł/kWh netto, a stała {dec2(r['fixedPerKw'])} zł za każdy kW mocy umownej miesięcznie. Do tego opłata jakościowa, OZE, kogeneracyjna i mocowa."),
+           ("Jak liczona jest opłata mocowa dla firm?",
+            f"W {YEAR} r. to {rate(BUS['capacityFeePerKwh'])} zł netto za kWh pobraną w dni robocze między 7:00 a 22:00, ze współczynnikiem 1 przy mocy umownej do 16 kW."),
+           (f"Ile kosztuje 1 kWh prądu w firmie w taryfie {tariff}?",
+            f"W przykładzie biura ({ex['annualKwh']} kWh rocznie, {ex['kw']} kW) średni koszt to {zl(total / ex['annualKwh'], 2)} netto za kWh ze wszystkimi opłatami, przy cenie energii {dec2(ex['energyPrice'])} zł/kWh.")]
+    crumbs = [("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/"), (dso["name"], f"taryfy/{dso_key}"), (tariff, f"taryfy/{dso_key}-{tariff.lower()}")]
+    return page(title=title, description=desc, path=f"taryfy/{dso_key}-{tariff.lower()}", body=body, site=site, crumbs=crumbs, faq=faq)
+
+
 def dso_page(dso_key, site):
     dso = DATA["DISTRIBUTORS"][dso_key]
     seller = DATA["SELLERS"][dso["defaultSeller"]]
@@ -351,6 +453,8 @@ def dso_page(dso_key, site):
     </section>
     {seller_note(dso_key)}
     <div class="tiles">{cards}</div>
+    <h2>Taryfy dla firm</h2>
+    <div class="tiles">{"".join(f'<a class="tile" href="{dso_key}-{t.lower()}"><strong>{t}</strong><span>{e(BUS["tariffs"][t]["desc"])}</span><span class="tile-price">dystrybucja od {rate(min(BUS["distributors"][dso_key]["tariffs"][t]["variable"]))} zł/kWh netto</span></a>' for t in BUS_TARIFFS)}</div>
     <section class="card">
       <h2>Roczny rachunek w zależności od zużycia</h2>
       <div class="table-scroll"><table class="compare"><thead><tr><th>Taryfa</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
@@ -376,6 +480,7 @@ def hub_page(site):
         ts = published_tariffs(k)
         g11 = bill(k, "G11", [EXAMPLE_KWH])["toPay"] if "G11" in ts else None
         links = " · ".join(f'<a href="{slug(k, t)}">{t}</a>' for t in ts)
+        links += "<br><small>Dla firm: " + " · ".join(f'<a href="{k}-{t.lower()}">{t}</a>' for t in BUS_TARIFFS) + "</small>"
         rows += f'<tr><td><a href="{k}">{e(d["name"])}</a><br><small class="hint">{e(d["region"])}</small></td><td>{links}</td><td>{zl(g11) if g11 else "–"}</td></tr>'
     body = f"""
     <section class="intro">
@@ -411,7 +516,7 @@ def main():
     for old in OUT.glob("*.html"):
         old.unlink()
     # URLs as Cloudflare serves them: no ".html" (it 307-redirects foo.html -> foo).
-    examples, urls = [], ["", "symulator-fotowoltaiki", "taryfa-dynamiczna", "taryfy/"]
+    examples, urls = [], ["", "kalkulator-pradu-dla-firm", "symulator-fotowoltaiki", "taryfa-dynamiczna", "taryfy/"]
     (OUT / "index.html").write_text(hub_page(site), encoding="utf-8")
     for dso_key, dso in DATA["DISTRIBUTORS"].items():
         (OUT / f"{dso_key}.html").write_text(dso_page(dso_key, site), encoding="utf-8")
@@ -419,6 +524,9 @@ def main():
         for t in published_tariffs(dso_key):
             (OUT / f"{slug(dso_key, t)}.html").write_text(tariff_page(dso_key, t, site, examples), encoding="utf-8")
             urls.append(f"taryfy/{slug(dso_key, t)}")
+        for t in BUS_TARIFFS:
+            (OUT / f"{dso_key}-{t.lower()}.html").write_text(business_tariff_page(dso_key, t, site, examples), encoding="utf-8")
+            urls.append(f"taryfy/{dso_key}-{t.lower()}")
 
     # Guides and trust pages (scripts/content.py). Imported here so content.py can reuse this module.
     import sys
