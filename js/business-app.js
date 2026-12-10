@@ -113,7 +113,12 @@ function renderRates(s) {
 
 // ---------- URL state ----------
 const FIELDS = ["dso", "tariff", "kw", "coef", "annual", "profile", "price", "price1", "price2", "fee"];
+// Only rewrite the address after the visitor changes something: rewriting it on
+// page load looks like a redirect to Googlebot, which then skips indexing the page.
+let touched = false;
+for (const t of ["input", "change"]) document.addEventListener(t, () => { touched = true; }, true);
 function syncUrl() {
+  if (!touched) return;
   const q = new URLSearchParams();
   for (const f of FIELDS) q.set(f, $(f).value);
   q.set("zonal", $("zonal").checked ? "1" : "0");

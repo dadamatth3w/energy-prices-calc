@@ -169,7 +169,12 @@ function renderLead() {
 
 // ---------- URL state ----------
 const FIELDS = ["annual", "profile", "dso", "tariff", "kwp", "yield", "costKwp", "battery", "costBat", "subsidy", "rce", "growth"];
+// Only rewrite the address after the visitor changes something: rewriting it on
+// page load looks like a redirect to Googlebot, which then skips indexing the page.
+let touched = false;
+for (const t of ["input", "change"]) document.addEventListener(t, () => { touched = true; }, true);
 function syncUrl() {
+  if (!touched) return;
   const q = new URLSearchParams();
   for (const f of FIELDS) q.set(f, $(f).value);
   q.set("phases", radio("phases"));
