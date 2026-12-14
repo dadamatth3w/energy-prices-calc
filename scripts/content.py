@@ -142,7 +142,7 @@ def guide_subscription(site):
     hi = max(s["subscription"][0] for s in sellers) * (1 + VAT)
     hip = max(s["subscription"][1] for s in sellers) * (1 + VAT)
     path = "poradniki/oplata-abonamentowa-za-prad"
-    title = "Opłata abonamentowa za prąd od grudnia 2026 – stawki"
+    title = "Opłata abonamentowa za prąd 2026: PGE, Tauron, Enea, Energa"
     desc = f"Od grudnia 2026 opłatę abonamentową pobiera sprzedawca, nie dystrybutor. Stawki: od {zl(lo, 2)} do {zl(hi, 2)} brutto miesięcznie, dla prosumentów do {zl(hip, 2)}."
     body = f"""
     <section class="intro"><h1>Opłata abonamentowa za prąd od grudnia 2026</h1>
@@ -337,6 +337,68 @@ def guide_business(site):
     return guide(site, path, title, desc, body, faq, crumb="C11 czy C12a / C12b")
 
 
+def guide_capacity(site):
+    """Contracted capacity (moc umowna): exceeding it in G vs C tariffs. Rules checked in the 2026 Tauron and Stoen tariffs and the PGE tariff."""
+    bus = DATA["BUSINESS"]["distributors"]
+    excess_sum = 30  # e.g. 3 kW over the contract in each of the 10 highest quarter-hours
+    rows = ""
+    for k in DATA["DISTRIBUTORS"]:
+        fixed = bus[k]["tariffs"]["C11"]["fixedPerKw"]
+        rows += (f'<tr><td><a href="/taryfy/{k}-c11">{e(bp.short(k))}</a></td><td>{dec2(fixed)}</td>'
+                 f'<td>{zl(fixed * 12)}</td><td>{zl(fixed * excess_sum, 2)}</td><td>{zl(fixed * 4 * 12)}</td></tr>')
+    pge = bus["pge"]["tariffs"]["C11"]["fixedPerKw"]
+    fuses = "".join(f"<tr><td>{a} A</td><td>{dec2(a * 230 / 1000).replace(',00', '')} kW</td><td>{dec2(a * 3 * 230 / 1000).replace(',00', '')} kW</td></tr>"
+                    for a in (16, 20, 25, 32, 40))
+    path = "poradniki/przekroczenie-mocy-umownej"
+    title = "Przekroczenie mocy umownej: ile kosztuje w G11 i C11?"
+    desc = (f"Przekroczenie mocy umownej w G11 zwykle kończy się wybiciem bezpiecznika, nie karą. W C11 opłata to stawka za kW × 10 największych "
+            f"nadwyżek, np. {zl(pge * excess_sum)} w PGE.")
+    body = f"""
+    <section class="intro"><h1>Przekroczenie mocy umownej – czy w G11 grozi kara?</h1>
+      <p>Krótka odpowiedź: w taryfach domowych G11, G12 i G12w operatorzy zwykle nie naliczają opłaty za przekroczenie mocy umownej, bo jej nie kontrolują. Zbyt duży pobór kończy się zadziałaniem zabezpieczenia przedlicznikowego. Opłata dotyczy firm w taryfach C2x i B, a u PGE także C11, C12a i C12b przy mocy umownej od 16 kW.</p></section>
+    <section class="card prose">
+      <h2>Moc umowna a moc przyłączeniowa</h2>
+      <ul>
+        <li><b>Moc przyłączeniowa</b> – największa moc, jaką pozwala pobrać przyłącze. Wynika z warunków przyłączenia i umowy o przyłączenie.</li>
+        <li><b>Moc umowna</b> – moc zapisana w umowie dystrybucyjnej lub kompleksowej, nie większa niż moc przyłączeniowa. Liczy się ją jako największy średni pobór w okresie 15 minut.</li>
+      </ul>
+      <p>Obie wartości znajdziesz w umowie, a moc umowną często także na fakturze, w części dotyczącej dystrybucji.</p>
+      <h2>Gospodarstwo domowe (G11, G12, G12w)</h2>
+      <p>Taryfy dystrybutorów wymieniają grupy, w których operator <b>kontroluje moc pobraną w każdym miejscu dostarczania</b>. W taryfach Tauron Dystrybucja i Stoen Operator na 2026 rok są to grupy A, B i C2x, a u PGE Dystrybucja grupy A2x, B2x, C2x oraz C1x z mocą umowną od 16 kW. Grup G na tych listach nie ma. Operator może objąć kontrolą także innych odbiorców, ale tylko „w przypadkach uznanych za uzasadnione”.</p>
+      <p>W praktyce w domu moc ogranicza zaplombowane zabezpieczenie przedlicznikowe. Gdy włączysz naraz płytę indukcyjną, piekarnik, czajnik i ładowarkę auta, zabezpieczenie zadziała i wyłączy prąd. To jest skutek przekroczenia, a nie opłata na rachunku. Opłata stała sieciowa w grupach G nie zależy od mocy umownej, tylko od tego, czy przyłącze jest jedno- czy trójfazowe.</p>
+      <h3>Jaką moc wytrzyma zabezpieczenie (orientacyjnie)</h3>
+      <div class="table-scroll"><table class="compare">
+        <thead><tr><th>Zabezpieczenie</th><th>1 faza (230 V)</th><th>3 fazy (3 × 230 V)</th></tr></thead>
+        <tbody>{fuses}</tbody></table></div>
+      <p class="hint">Iloczyn napięcia i prądu znamionowego. Zabezpieczenie dopuszcza krótkie przeciążenia, a moc umowna w umowie bywa niższa od tej wartości.</p>
+      <h2>Firma (C11, C12a, C12b i C2x)</h2>
+      <p>Gdy operator kontroluje moc, za każdy miesiąc z przekroczeniem pobiera opłatę równą <b>składnikowi stałemu stawki sieciowej [zł/kW] × suma 10 największych nadwyżek</b> mocy pobranej ponad moc umowną, mierzonych w okresach 15-minutowych. Jeśli licznik nie rejestruje takich okresów, bierze się dziesięciokrotność największej nadwyżki.</p>
+      <p><b>Przykład (PGE, C11):</b> moc umowna 16 kW, a w 10 kwadransach miesiąca firma pobrała po 19 kW. Nadwyżka to 3 kW × 10 = {excess_sum} kW, więc opłata wynosi {dec2(pge)} zł × {excess_sum} = <b>{zl(pge * excess_sum, 2)} netto</b> za ten miesiąc.</p>
+      <div class="table-scroll"><table class="compare compare-wrap">
+        <thead><tr><th>Dystrybutor</th><th>Opłata stała C11 [zł/kW/mies.]</th><th>1 kW mocy umownej rocznie</th><th>Przekroczenie jak w przykładzie</th><th>Obniżenie mocy o 4 kW, oszczędność rocznie</th></tr></thead>
+        <tbody>{rows}</tbody></table></div>
+      <p class="hint">Kwoty netto, stawki z taryf dystrybucyjnych na {bp.YEAR} r. Opłatę za przekroczenie liczy się tylko tam, gdzie operator kontroluje moc pobraną.</p>
+      <h2>Jak dobrać moc umowną w firmie</h2>
+      <ul>
+        <li><b>Za wysoka</b> – płacisz opłatę stałą za każdy kW co miesiąc, nawet gdy go nie używasz.</li>
+        <li><b>Za niska</b> – ryzykujesz opłaty za przekroczenia, a przy dużej nadwyżce wybicie zabezpieczenia.</li>
+        <li>Sprawdź największy 15-minutowy pobór z ostatnich 12 miesięcy (dane z licznika zdalnego odczytu w portalu dystrybutora lub w Centralnym Systemie Informacji Rynku Energii) i dodaj zapas 10–20%.</li>
+        <li>Zmianę mocy umownej zgłaszasz dystrybutorowi. Podwyższenie powyżej mocy przyłączeniowej wymaga nowych warunków przyłączenia i opłaty przyłączeniowej.</li>
+      </ul>
+      <p><a class="btn cta-btn" href="/kalkulator-pradu-dla-firm">Policz rachunek firmy przy innej mocy umownej</a></p>
+      <p class="hint">Źródła: taryfy dla usług dystrybucji energii elektrycznej Tauron Dystrybucja i Stoen Operator na 2026 r. (pkt 3.2) oraz taryfa PGE Dystrybucja (zasady kontroli mocy pobranej). Zasady w Twojej umowie mogą się różnić, w razie wątpliwości zapytaj swojego dystrybutora.</p>
+    </section>"""
+    faq = [("Czy w taryfie G11 płaci się karę za przekroczenie mocy umownej?",
+            "Zwykle nie. Dystrybutorzy kontrolują moc pobraną w grupach A, B i C2x (u PGE także C1x od 16 kW). W domu nadmierny pobór kończy się zadziałaniem zabezpieczenia przedlicznikowego."),
+           ("Jak liczona jest opłata za przekroczenie mocy umownej?",
+            "Składnik stały stawki sieciowej w zł za kW mnoży się przez sumę 10 największych nadwyżek mocy pobranej ponad moc umowną w okresach 15-minutowych w danym miesiącu."),
+           ("Ile kosztuje przekroczenie mocy umownej w PGE?",
+            f"W taryfie C11 PGE składnik stały to {dec2(pge)} zł netto za kW. Przekroczenie o 3 kW w 10 kwadransach miesiąca to {zl(pge * excess_sum, 2)} netto."),
+           ("Czym różni się moc umowna od mocy przyłączeniowej?",
+            "Moc przyłączeniowa to maksimum, na które zbudowano przyłącze. Moc umowna to wartość z umowy dystrybucyjnej, nie większa od mocy przyłączeniowej, i od niej firmy płacą opłatę stałą.")]
+    return guide(site, path, title, desc, body, faq, crumb="Przekroczenie mocy umownej")
+
+
 def guide_kwh_price(site):
     rows, g11_prices = "", []
     for k, d in DATA["DISTRIBUTORS"].items():
@@ -392,7 +454,7 @@ def guides_hub(site, guides):
     <div class="tiles tiles-wide">{cards}</div>"""
     crumbs = [("Strona główna", ""), ("Poradniki", "poradniki/")]
     html = bp.page(title="Poradniki o cenach prądu i taryfach | Kalkulator Prądu",
-                   description="Poradniki: opłata abonamentowa, G11 czy G12, taryfa dynamiczna i ceny prądu 2027, z liczbami z aktualnych taryf.",
+                   description="Poradniki: cena 1 kWh, opłata abonamentowa, G11 czy G12, moc umowna, taryfa dynamiczna i ceny prądu 2027, z liczbami z aktualnych taryf.",
                    path="poradniki/", body=body, site=site, crumbs=crumbs, active="poradniki")
     return ("poradniki/", ROOT / "poradniki" / "index.html", html)
 
@@ -421,7 +483,10 @@ def seller_page(site, seller_key):
     g11 = bp.bill(dso_key, "G11", [bp.EXAMPLE_KWH])["toPay"] if "G11" in tariffs else None
     warn = bp.seller_note(dso_key)
     path = f"sprzedawcy/{bp.seller_slug(seller_key)}"
-    title = f"{name} – cennik prądu {bp.YEAR}: {', '.join(tariffs)}"
+    # "Ile kosztuje 1 kWh w PGE" is how people search for a seller's prices (Search Console, Dec 2026).
+    where = {"pgeObrot": "w PGE", "tauronSprzedaz": "w Tauronie", "energaObrot": "w Enerdze", "enea": "w Enei"}.get(seller_key)
+    title = (f"Ile kosztuje 1 kWh {where}? Cennik {name} {bp.YEAR}" if where
+             else f"{name} – cennik prądu {bp.YEAR}: {', '.join(tariffs)}")
     first = s["prices"][tariffs[0]][0]
     desc = (f"Cennik {name} {bp.YEAR}: energia w {tariffs[0]} {zl((first + excise) * (1 + VAT), 2)} za kWh brutto"
             + (f", opłata abonamentowa {zl(reg * (1 + VAT), 2)} miesięcznie" if reg else "")
@@ -459,7 +524,7 @@ def seller_page(site, seller_key):
 def build(site):
     """Return all pages as (url_path, file_path, html)."""
     sellers = [seller_page(site, k) for k in DATA["SELLERS"]]
-    guides = [guide_kwh_price(site), guide_subscription(site), guide_g11_g12(site), guide_business(site), guide_dynamic(site), guide_2027(site)]
+    guides = [guide_kwh_price(site), guide_subscription(site), guide_g11_g12(site), guide_business(site), guide_capacity(site), guide_dynamic(site), guide_2027(site)]
     meta = []
     for path, _, html in guides:
         title = htmllib.unescape(html.split("<h1>")[1].split("</h1>")[0])

@@ -346,7 +346,9 @@ def tariff_page(dso_key, tariff, site, examples):
         price_txt = " / ".join(f"{z.lower()} {zl(v, 2)}" for z, v in zip(zones, gv)) + " za kWh"
     else:
         price_txt = f"od {zl(min(gv), 2)} do {zl(max(gv), 2)} za kWh"
-    title = f"Taryfa {tariff} {short(dso_key)} {YEAR} – cennik prądu i cena za 1 kWh"
+    # Searchers call G12 "taryfa nocna" and G12w "taryfa weekendowa", so those names go in the title.
+    alias = {"G12": " (nocna)", "G12n": " (nocna)", "G12w": " (weekendowa)"}.get(tariff, "")
+    title = f"Taryfa {tariff}{alias} {short(dso_key)} {YEAR} – cennik i cena za 1 kWh"
     desc = (f"Cennik {tariff} {short(dso_key)} {YEAR}: {price_txt} brutto z dystrybucją. "
             f"Rachunek przy {EXAMPLE_KWH} kWh: {zl(b['toPay'])} rocznie.")
     if len(gv) == 1:
@@ -427,7 +429,8 @@ def business_tariff_page(dso_key, tariff, site, examples):
     breakdown = "".join(f"<tr><td>{n}</td><td>{zl(b['parts'][k])}</td><td>{pct(b['parts'][k] / total)}</td></tr>" for n, k in labels)
     compare = "".join(f'<tr class="{"current" if t == tariff else ""}"><td><a href="{dso_key}-{t.lower()}">{t}</a>{" (ta strona)" if t == tariff else ""}</td><td>{zl(v)}</td><td>{zl(v / 12)}</td></tr>' for t, v in others)
     calc = f"/kalkulator-pradu-dla-firm?dso={dso_key}&tariff={tariff}"
-    title = f"Taryfa {tariff} {short(dso_key)} {YEAR} – stawki dla firm i opłata mocowa"
+    title = (f"Taryfa {tariff} {short(dso_key)} {YEAR} – cennik i cena za kWh dla firm" if tariff == "C11"
+             else f"Taryfa {tariff} {short(dso_key)} {YEAR} – cennik, godziny, cena kWh")
     var_short = " / ".join(rate(v) for v in r["variable"])
     desc = (f"{tariff} {short(dso_key)} {YEAR} dla firm: dystrybucja {var_short} zł/kWh netto, {dec2(r['fixedPerKw'])} zł/kW mocy umownej. "
             f"Biuro 10 000 kWh: {zl(total)} netto rocznie.")
@@ -465,6 +468,7 @@ def business_tariff_page(dso_key, tariff, site, examples):
     <div class="ad-slot" aria-hidden="true">Reklama</div>
     <section class="card related"><h2>Zobacz też</h2><ul>
       <li><a href="/poradniki/taryfa-c11-czy-c12a-c12b">C11 czy C12a / C12b – która taryfa dla firmy?</a></li>
+      <li><a href="/poradniki/przekroczenie-mocy-umownej">Moc umowna i opłata za jej przekroczenie</a></li>
       <li><a href="{dso_key}">Wszystkie taryfy {e(short(dso_key))}</a></li>
       <li><a href="/kalkulator-pradu-dla-firm">Kalkulator prądu dla firm</a></li>
     </ul></section>""".replace(f"{ex['annualKwh']:,}", f"{ex['annualKwh']:,}".replace(",", " "))
@@ -545,6 +549,7 @@ def hub_page(site):
       <li><a href="/poradniki/g11-czy-g12">G11 czy G12 – która taryfa się opłaca?</a></li>
       <li><a href="/poradniki/oplata-abonamentowa-za-prad">Opłata abonamentowa od grudnia 2026</a></li>
       <li><a href="/poradniki/ceny-pradu-2027">Ceny prądu 2027 – co już wiadomo</a></li>
+      <li><a href="/poradniki/przekroczenie-mocy-umownej">Przekroczenie mocy umownej – czy w G11 grozi kara?</a></li>
     </ul></section>"""
     return page(title=f"Cennik prądu {YEAR} – taryfy PGE, Tauron, Enea, Energa, Stoen", description=f"Cennik prądu {YEAR} dla domu: stawki za kWh i opłaty stałe w taryfach G11, G12, G12w, G12n, G12r i G13 u wszystkich dużych dystrybutorów i sprzedawców.",
                 path="taryfy/", body=body, site=site, crumbs=[("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/")])
