@@ -28,7 +28,7 @@ TABLE_KWH = [1500, 2500, 4000, 6000]
 
 # Google AdSense publisher ID, e.g. "ca-pub-1234567890123456". Empty = no ads anywhere.
 # Setting it adds the AdSense tags to every page (generated and hand-written) and writes ads.txt.
-ADSENSE_CLIENT = ""
+ADSENSE_CLIENT = "ca-pub-7492562370158859"
 
 
 def adsense_head():

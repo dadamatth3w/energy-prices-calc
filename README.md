@@ -59,7 +59,7 @@ Live domain: **https://kalkulatorpradu.com** (Cloudflare, deployed from the `mai
 
 ## Monetisation hooks
 - Set `LEAD.url` in `js/config.js` to a partner link for solar/battery quotes. Until then the simulator shows a dashed placeholder. The link gets `rel="sponsored"`.
-- AdSense: set `ADSENSE_CLIENT = "ca-pub-…"` in `scripts/build_pages.py` and run the build. That adds the verification meta tag and the Auto ads script to every page (hand-written pages between `<!-- adsense -->` markers), writes `ads.txt` and switches the privacy policy to its ads-and-consent text. Empty = no ads, no `ads.txt`. The EU consent message is configured in AdSense (Privacy & messaging), not in this repo. Update `PUBLISHED` in `scripts/content.py` when the policy changes.
+- AdSense: set `ADSENSE_CLIENT = "ca-pub-…"` in `scripts/build_pages.py` and run the build. That adds the verification meta tag and the Auto ads script to every page (hand-written pages between `<!-- adsense -->` markers), writes `ads.txt` and switches the privacy policy to its ads-and-consent text. Empty = no ads, no `ads.txt`. The EU consent message is configured in AdSense (Privacy & messaging), not in this repo. Update `POLICY_DATE` in `scripts/content.py` when the policy changes.
 - `.ad-slot` divs mark spots for manual ad units; they are hidden (Auto ads places ads itself).
 
 ## How the bill is computed

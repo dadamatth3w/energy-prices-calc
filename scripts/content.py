@@ -17,6 +17,7 @@ VAT = bp.VAT
 NAT = bp.NAT
 e, zl, pct, rate, dec2 = bp.e, bp.zl, bp.pct, bp.rate, bp.dec2
 PUBLISHED = "2026-12-04"
+POLICY_DATE = "2026-12-14"  # date the current privacy policy took effect (ads added)
 CONTACT = "kontakt@kalkulatorpradu.com"
 MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"]
 DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -108,7 +109,7 @@ def ads_section():
 def privacy(site):
     body = f"""
     <section class="intro"><h1>Polityka prywatności</h1>
-      <p>Obowiązuje od {date.fromisoformat(PUBLISHED):%d.%m.%Y}. Krótko: nie zakładamy kont, nie mamy formularzy, a kalkulatory liczą wszystko w Twojej przeglądarce.</p></section>
+      <p>Obowiązuje od {date.fromisoformat(POLICY_DATE):%d.%m.%Y}. Krótko: nie zakładamy kont, nie mamy formularzy, a kalkulatory liczą wszystko w Twojej przeglądarce.{" Wyświetlamy reklamy Google AdSense, a pliki cookie do reklam spersonalizowanych są używane tylko za Twoją zgodą." if bp.ADSENSE_CLIENT else ""}</p></section>
     <section class="card prose">
       <h2>1. Administrator</h2>
       <p>Administratorem danych jest właściciel serwisu kalkulatorpradu.com. Kontakt: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
