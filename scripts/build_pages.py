@@ -12,6 +12,7 @@ Usage:  python scripts/build_pages.py [--site-url https://twojadomena.pl]
 import argparse
 import html
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -24,6 +25,35 @@ YEAR = "2026"
 EXAMPLE_KWH = 2500
 EXAMPLE_PHASES = 3
 TABLE_KWH = [1500, 2500, 4000, 6000]
+
+# Google AdSense publisher ID, e.g. "ca-pub-1234567890123456". Empty = no ads anywhere.
+# Setting it adds the AdSense tags to every page (generated and hand-written) and writes ads.txt.
+ADSENSE_CLIENT = ""
+
+
+def adsense_head():
+    """Tags for <head>: account verification plus the Auto ads script. Empty when ads are off."""
+    if not ADSENSE_CLIENT:
+        return ""
+    return (f'  <meta name="google-adsense-account" content="{ADSENSE_CLIENT}">\n'
+            f'  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>\n')
+
+
+def sync_adsense(root):
+    """Refresh the AdSense block in hand-written pages and ads.txt."""
+    block = "<!-- adsense -->\n" + adsense_head() + "  <!-- /adsense -->"
+    for name in ["index.html", "kalkulator-zuzycia-pradu.html", "kalkulator-pradu-dla-firm.html", "symulator-fotowoltaiki.html", "taryfa-dynamiczna.html"]:
+        f = root / name
+        text = f.read_text(encoding="utf-8")
+        new, n = re.subn(r"<!-- adsense -->.*?<!-- /adsense -->", lambda _: block, text, flags=re.S)
+        assert n == 1, f"missing <!-- adsense --> markers in {name}"
+        if new != text:
+            f.write_text(new, encoding="utf-8")
+    ads_txt = root / "ads.txt"
+    if ADSENSE_CLIENT:
+        ads_txt.write_text(f"google.com, {ADSENSE_CLIENT.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
+    elif ads_txt.exists():
+        ads_txt.unlink()
 
 
 # ---------------------------------------------------------------- calculation
@@ -206,7 +236,7 @@ def page(*, title, description, path, body, site, crumbs, faq=None, active="tary
   <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/style.css">
-  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+{adsense_head()}  <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
 <body>
   <header class="site-header">
@@ -559,6 +589,7 @@ def main():
         f"  <url><loc>{site}/{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
     (ROOT / "robots.txt").write_text(f"User-agent: *\nDisallow: /scripts/\nDisallow: /tests\nSitemap: {site}/sitemap.xml\n", encoding="utf-8")
+    sync_adsense(ROOT)
     (ROOT / "scripts" / "examples.json").write_text(json.dumps(examples, indent=1), encoding="utf-8")
     generated = sum(len(list((ROOT / d).glob("*.html"))) for d in ("taryfy", "poradniki", "sprzedawcy")) + 3  # + about/contact/privacy
     print(f"generated {generated} pages, {len(examples)} reference bills, sitemap with {len(urls)} URLs (site: {site})")

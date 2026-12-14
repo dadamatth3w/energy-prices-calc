@@ -326,7 +326,8 @@ tr.minus td { color: var(--night-ink); }
 .lead p { margin: 0; }
 .lead-placeholder { border-style: dashed !important; border-color: var(--line-strong) !important; display: grid; gap: 4px; }
 
-.ad-slot { min-height: 96px; border: 1px dashed var(--line-strong); border-radius: 10px; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+/* Placeholder positions for manual ad units. Hidden: the site uses AdSense Auto ads (see ADSENSE_CLIENT in scripts/build_pages.py). */
+.ad-slot { display: none; }
 
 /* ---------------------------------------------------------------- FAQ, footer */
 .faq { margin: 8px 0 40px; }

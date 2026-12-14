@@ -87,6 +87,24 @@ def contact(site):
     return plain(site, "kontakt", "Kontakt – zgłoś błąd w stawkach | Kalkulator Prądu", "Napisz do Kalkulatora Prądu: pytanie, propozycja współpracy albo nieaktualna stawka w taryfie. Każde zgłoszenie sprawdzamy w dokumencie źródłowym.", body, "Kontakt")
 
 
+def ads_section():
+    """Privacy-policy text about ads; switches automatically with ADSENSE_CLIENT in build_pages.py."""
+    if not bp.ADSENSE_CLIENT:
+        return ("<p>Obecnie serwis nie używa plików cookie do śledzenia ani reklam. Jeśli wprowadzimy reklamy (np. Google AdSense) "
+                "lub inne narzędzia używające cookie, zaktualizujemy tę politykę i przed ich użyciem poprosimy o zgodę.</p>")
+    return (
+        "<p>Serwis wyświetla reklamy Google AdSense, dostarczane przez Google Ireland Limited. Google i jego partnerzy mogą używać "
+        "plików cookie i podobnych technologii, aby wyświetlać reklamy, mierzyć ich skuteczność i zapobiegać nadużyciom, a za Twoją zgodą także "
+        "dopasowywać reklamy do Twoich zainteresowań.</p>"
+        "<p>Przy pierwszej wizycie z Europejskiego Obszaru Gospodarczego wyświetlamy komunikat o zgodzie (platforma zarządzania zgodami Google, "
+        "zgodna z IAB TCF). Reklamy spersonalizowane i związane z nimi pliki cookie są używane tylko po wyrażeniu zgody (art. 6 ust. 1 lit. a RODO). "
+        "Bez zgody mogą być wyświetlane reklamy niespersonalizowane. Zgodę możesz w każdej chwili zmienić lub wycofać przez link "
+        "„Ustawienia prywatności” w komunikacie o zgodzie albo usuwając pliki cookie w przeglądarce.</p>"
+        '<p>Więcej o tym, jak Google wykorzystuje dane: <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">'
+        "policies.google.com/technologies/partner-sites</a>. Reklamy spersonalizowane możesz też wyłączyć w "
+        '<a href="https://adssettings.google.com" rel="noopener">ustawieniach reklam Google</a>.</p>')
+
+
 def privacy(site):
     body = f"""
     <section class="intro"><h1>Polityka prywatności</h1>
@@ -101,14 +119,16 @@ def privacy(site):
       <h2>4. Statystyki</h2>
       <p>Możemy korzystać z Cloudflare Web Analytics, które zlicza odwiedziny bez plików cookie i bez identyfikowania pojedynczych użytkowników.</p>
       <h2>5. Pliki cookie i reklamy</h2>
-      <p>Obecnie serwis nie używa plików cookie do śledzenia ani reklam. Jeśli wprowadzimy reklamy (np. Google AdSense) lub inne narzędzia używające cookie, zaktualizujemy tę politykę i przed ich użyciem poprosimy o zgodę.</p>
+      {ads_section()}
       <h2>6. Korespondencja</h2>
       <p>Jeśli napiszesz do nas e-mail, przetwarzamy Twój adres i treść wiadomości, aby odpowiedzieć (art. 6 ust. 1 lit. f RODO), przez czas potrzebny do prowadzenia korespondencji.</p>
       <h2>7. Twoje prawa</h2>
       <p>Masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, wniesienia sprzeciwu oraz skargi do Prezesa Urzędu Ochrony Danych Osobowych.</p>
     </section>"""
     return plain(site, "polityka-prywatnosci", "Polityka prywatności | Kalkulator Prądu",
-                 "Jak Kalkulator Prądu przetwarza dane: kalkulatory liczą wszystko w Twojej przeglądarce, bez kont, formularzy i plików cookie do śledzenia.", body, "Polityka prywatności")
+                 ("Jak Kalkulator Prądu przetwarza dane: kalkulatory liczą wszystko w Twojej przeglądarce, bez kont i formularzy. Reklamy Google AdSense i zgoda na cookie."
+                  if bp.ADSENSE_CLIENT else
+                  "Jak Kalkulator Prądu przetwarza dane: kalkulatory liczą wszystko w Twojej przeglądarce, bez kont, formularzy i plików cookie do śledzenia."), body, "Polityka prywatności")
 
 
 # ---------------------------------------------------------------- guides
