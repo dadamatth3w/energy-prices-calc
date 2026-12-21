@@ -1,0 +1,767 @@
+{
+  "_notes": [
+    "Electricity tariffs in Poland for 2027 (approved by URE on 17.12.2026). Single source of truth for the 2027 version of the site and the page generator.",
+    "Rates are stored exactly as the source prints them. Distributor 'vat': true means the values are gross (incl. 23% VAT); the engine converts to net.",
+    "2027: all distribution rates are NET, read from the tariffs published in the URE bulletin of 17.12.2026. Energa-Obrót and Enea seller tariffs for 2027 are still pending at URE, so their 2026 prices apply (flag 'pending').",
+    "Zone order for two-zone tariffs: [expensive (day/peak), cheap (night/off-peak)]. G13: [morning peak, afternoon peak, rest].",
+    "Since 1 Oct 2026 distributors no longer charge the subscription fee; sellers charge it from Dec 2026 ([regular, prosumer], zł/month net).",
+    "Seller prices are net WITHOUT excise (URE tariffs), unless 'exciseIncluded': true.",
+    "capacityFeeBands upTo: null means no upper limit.",
+    "UPDATE EACH YEAR in mid-December when URE approves new tariffs. See README.md."
+  ],
+  "YEAR_LABEL": "2027 (taryfy zatwierdzone 17.12.2026)",
+  "VAT": 0.23,
+  "NATIONAL": {
+    "ozePerKwh": 0.0064,
+    "cogenerationPerKwh": 0.00341,
+    "excisePerKwh": 0.005,
+    "capacityFeeBands": [
+      {
+        "upTo": 500,
+        "fee": 4.29
+      },
+      {
+        "upTo": 1200,
+        "fee": 10.31
+      },
+      {
+        "upTo": 2800,
+        "fee": 17.18
+      },
+      {
+        "upTo": null,
+        "fee": 24.05
+      }
+    ],
+    "_source": "OZE 6,40 zł/MWh i kogeneracyjna 3,41 zł/MWh netto (komunikat URE z 18.12.2026, taryfy OSD na 2027); opłata mocowa dla gospodarstw domowych bez zmian (Informacja Prezesa URE nr 51/2026)."
+  },
+  "BUSINESS": {
+    "_notes": [
+      "Low-voltage business tariffs C11/C12a/C12b (contracted capacity up to 40 kW). Distribution rates are NET, from the 2027 distribution tariffs approved by URE on 17.12.2026.",
+      "Fixed network charge is per kW of contracted capacity per month (zł/kW/m-c).",
+      "Capacity fee: zł/kWh net x energy used on working days 07:00-22:00 x coefficient (1 up to 16 kW; above 16 kW 0.17/0.5/0.83/1 per art. 69 of the capacity market act).",
+      "Business energy prices are not URE-regulated; the calculator takes the user's contract price. Defaults are labelled examples.",
+      "2027 capacity fee has four quarterly rates (0.1925 / 0.2141 / 0.1984 / 0.1950 zł/kWh); capacityFeePerKwh is their average weighted by working days per quarter (61/63/66/63), i.e. it assumes steady use through the year.",
+      "Quality rate: 0.0358 zł/kWh up to 16 kW; above 16 kW it depends on PSE time zones (0.0277 / 0.0371 / 0.0485); qualityAbove16kW uses the middle zone."
+    ],
+    "capacityFeePerKwh": 0.2,
+    "capacityCoefficients": [
+      1,
+      0.83,
+      0.5,
+      0.17
+    ],
+    "defaults": {
+      "energyPrice": 0.7,
+      "tradeFee": 35,
+      "kw": 15,
+      "annualKwh": 10000
+    },
+    "standardPriceRange": [
+      0.8,
+      0.99
+    ],
+    "tariffs": {
+      "C11": {
+        "name": "C11",
+        "zones": [
+          "Całodobowa"
+        ],
+        "desc": "Jedna stawka przez całą dobę. Najprostsza taryfa dla firm."
+      },
+      "C12a": {
+        "name": "C12a",
+        "zones": [
+          "Szczytowa",
+          "Pozaszczytowa"
+        ],
+        "desc": "Droższe szczyty w dni robocze (rano ok. 7–13 i wieczorem), taniej w pozostałych godzinach i w weekendy."
+      },
+      "C12b": {
+        "name": "C12b",
+        "zones": [
+          "Dzienna",
+          "Nocna"
+        ],
+        "desc": "Taniej w nocy (ok. 22–6) i ok. 13–15, jak G12 dla domu."
+      }
+    },
+    "example": {
+      "label": "biuro (pn–pt ok. 8–17)",
+      "_source": "shares and capacityHoursShare taken from the 'office' hourly profile in js/simulate.js",
+      "annualKwh": 10000,
+      "kw": 15,
+      "energyPrice": 0.7,
+      "tradeFee": 35,
+      "shares": {
+        "C11": [
+          1
+        ],
+        "C12a": [
+          0.48,
+          0.52
+        ],
+        "C12b": [
+          0.7,
+          0.3
+        ]
+      },
+      "capacityHoursShare": 0.74
+    },
+    "distributors": {
+      "pge": {
+        "source": "Taryfa PGE Dystrybucja na 2027 r., pkt 7.4 (Biuletyn Branżowy URE z 17.12.2026) – stawki netto",
+        "tariffs": {
+          "C11": {
+            "variable": [
+              0.2506
+            ],
+            "fixedPerKw": 6.2
+          },
+          "C12a": {
+            "variable": [
+              0.3096,
+              0.181
+            ],
+            "fixedPerKw": 8.46
+          },
+          "C12b": {
+            "variable": [
+              0.3266,
+              0.0843
+            ],
+            "fixedPerKw": 8.46
+          }
+        }
+      },
+      "tauron": {
+        "source": "Taryfa Tauron Dystrybucja na 2027 r., pkt 7.1 (Biuletyn Branżowy URE z 17.12.2026) – stawki netto",
+        "tariffs": {
+          "C11": {
+            "variable": [
+              0.2334
+            ],
+            "fixedPerKw": 6.96
+          },
+          "C12a": {
+            "variable": [
+              0.2389,
+              0.1804
+            ],
+            "fixedPerKw": 6.96
+          },
+          "C12b": {
+            "variable": [
+              0.2261,
+              0.1698
+            ],
+            "fixedPerKw": 6.96
+          }
+        }
+      },
+      "energa": {
+        "source": "Taryfa Energa-Operator na 2027 r., pkt 8.1 (Biuletyn Branżowy URE z 17.12.2026) – stawki netto",
+        "tariffs": {
+          "C11": {
+            "variable": [
+              0.4017
+            ],
+            "fixedPerKw": 8.2
+          },
+          "C12a": {
+            "variable": [
+              0.5053,
+              0.147
+            ],
+            "fixedPerKw": 8.2
+          },
+          "C12b": {
+            "variable": [
+              0.4398,
+              0.0975
+            ],
+            "fixedPerKw": 8.2
+          }
+        }
+      },
+      "enea": {
+        "source": "Taryfa Enea Operator na 2027 r., pkt 7.1 (Biuletyn Branżowy URE z 17.12.2026) – stawki netto",
+        "tariffs": {
+          "C11": {
+            "variable": [
+              0.2302
+            ],
+            "fixedPerKw": 7.58
+          },
+          "C12a": {
+            "variable": [
+              0.1966,
+              0.1966
+            ],
+            "fixedPerKw": 7.58
+          },
+          "C12b": {
+            "variable": [
+              0.1966,
+              0.1966
+            ],
+            "fixedPerKw": 7.58
+          }
+        }
+      },
+      "stoen": {
+        "source": "Taryfa Stoen Operator na 2027 r., pkt 7.4 (Biuletyn Branżowy URE z 17.12.2026) – stawki netto",
+        "tariffs": {
+          "C11": {
+            "variable": [
+              0.2623
+            ],
+            "fixedPerKw": 8.63
+          },
+          "C12a": {
+            "variable": [
+              0.3099,
+              0.165
+            ],
+            "fixedPerKw": 8.63
+          },
+          "C12b": {
+            "variable": [
+              0.3303,
+              0.1029
+            ],
+            "fixedPerKw": 8.63
+          }
+        }
+      }
+    },
+    "capacityFeeQuarterly": [
+      0.1925,
+      0.2141,
+      0.1984,
+      0.195
+    ],
+    "qualityAbove16kW": 0.0371,
+    "qualityAbove16kWZones": [
+      0.0277,
+      0.0371,
+      0.0485
+    ]
+  },
+  "TARIFFS": {
+    "G11": {
+      "name": "G11",
+      "zones": [
+        "Całodobowa"
+      ],
+      "desc": "Jedna cena przez całą dobę."
+    },
+    "G12": {
+      "name": "G12",
+      "zones": [
+        "Dzienna",
+        "Nocna"
+      ],
+      "desc": "Tańsza strefa zwykle w nocy (ok. 22–6) i 2 godziny po południu (ok. 13–15). Dokładne godziny zależą od dystrybutora."
+    },
+    "G12w": {
+      "name": "G12w",
+      "zones": [
+        "Szczytowa",
+        "Pozaszczytowa"
+      ],
+      "desc": "Jak G12, a dodatkowo tania strefa przez całe weekendy i święta."
+    },
+    "G12n": {
+      "name": "G12n",
+      "zones": [
+        "Dzienna",
+        "Nocna"
+      ],
+      "desc": "PGE: tania strefa w nocy (ok. 1–5) i przez całe niedziele."
+    },
+    "G12r": {
+      "name": "G12r",
+      "zones": [
+        "Szczytowa",
+        "Pozaszczytowa"
+      ],
+      "desc": "Energa: dłuższa tania strefa w nocy i w części popołudnia."
+    },
+    "G13": {
+      "name": "G13",
+      "zones": [
+        "Szczyt przedpołudniowy",
+        "Szczyt popołudniowy",
+        "Pozostałe godziny"
+      ],
+      "desc": "Trzy strefy: dwa szczyty w dni robocze i tania reszta doby oraz weekendy."
+    }
+  },
+  "PROFILES": {
+    "standard": {
+      "label": "Typowy dom (praca poza domem)",
+      "split": {
+        "G11": [
+          1
+        ],
+        "G12": [
+          0.7,
+          0.3
+        ],
+        "G12w": [
+          0.55,
+          0.45
+        ],
+        "G12n": [
+          0.7,
+          0.3
+        ],
+        "G12r": [
+          0.6,
+          0.4
+        ],
+        "G13": [
+          0.25,
+          0.2,
+          0.55
+        ]
+      }
+    },
+    "homeDay": {
+      "label": "Ktoś w domu w ciągu dnia",
+      "split": {
+        "G11": [
+          1
+        ],
+        "G12": [
+          0.78,
+          0.22
+        ],
+        "G12w": [
+          0.62,
+          0.38
+        ],
+        "G12n": [
+          0.76,
+          0.24
+        ],
+        "G12r": [
+          0.68,
+          0.32
+        ],
+        "G13": [
+          0.32,
+          0.2,
+          0.48
+        ]
+      }
+    },
+    "heatPump": {
+      "label": "Pompa ciepła / ogrzewanie elektryczne",
+      "split": {
+        "G11": [
+          1
+        ],
+        "G12": [
+          0.55,
+          0.45
+        ],
+        "G12w": [
+          0.42,
+          0.58
+        ],
+        "G12n": [
+          0.62,
+          0.38
+        ],
+        "G12r": [
+          0.45,
+          0.55
+        ],
+        "G13": [
+          0.2,
+          0.15,
+          0.65
+        ]
+      }
+    },
+    "evNight": {
+      "label": "Samochód elektryczny ładowany nocą",
+      "split": {
+        "G11": [
+          1
+        ],
+        "G12": [
+          0.45,
+          0.55
+        ],
+        "G12w": [
+          0.35,
+          0.65
+        ],
+        "G12n": [
+          0.5,
+          0.5
+        ],
+        "G12r": [
+          0.38,
+          0.62
+        ],
+        "G13": [
+          0.15,
+          0.12,
+          0.73
+        ]
+      }
+    }
+  },
+  "SOLAR_ZONE_SHARE": {
+    "G11": [
+      1
+    ],
+    "G12": [
+      0.85,
+      0.15
+    ],
+    "G12w": [
+      0.65,
+      0.35
+    ],
+    "G12n": [
+      0.85,
+      0.15
+    ],
+    "G12r": [
+      0.75,
+      0.25
+    ],
+    "G13": [
+      0.55,
+      0.15,
+      0.3
+    ]
+  },
+  "DISTRIBUTORS": {
+    "pge": {
+      "name": "PGE Dystrybucja",
+      "region": "Wschodnia i centralna Polska (m.in. Lublin, Białystok, Łódź, Rzeszów, Kielce)",
+      "defaultSeller": "pgeObrot",
+      "vat": false,
+      "source": "Taryfa PGE Dystrybucja na 2027 r., pkt 7.4 i 7.9 (Biuletyn Branżowy URE – Energia elektryczna z 17.12.2026, nr 225) – stawki netto",
+      "quality": 0.0358,
+      "tariffs": {
+        "G11": {
+          "variable": [
+            0.3375
+          ],
+          "fixed1": 6.21,
+          "fixed3": 11.26
+        },
+        "G12": {
+          "variable": [
+            0.3905,
+            0.0744
+          ],
+          "fixed1": 9.59,
+          "fixed3": 16.25
+        },
+        "G12w": {
+          "variable": [
+            0.416,
+            0.0822
+          ],
+          "fixed1": 10.32,
+          "fixed3": 16.9
+        },
+        "G12n": {
+          "variable": [
+            0.3376,
+            0.0011
+          ],
+          "fixed1": 9.59,
+          "fixed3": 16.25
+        }
+      }
+    },
+    "tauron": {
+      "name": "TAURON Dystrybucja",
+      "region": "Południowa i południowo-zachodnia Polska (m.in. Kraków, Katowice, Wrocław, Opole)",
+      "defaultSeller": "tauronSprzedaz",
+      "vat": false,
+      "source": "Taryfa Tauron Dystrybucja na 2027 r., pkt 7.1 (Biuletyn Branżowy URE – Energia elektryczna z 17.12.2026) – stawki netto",
+      "quality": 0.0358,
+      "tariffs": {
+        "G11": {
+          "variable": [
+            0.236
+          ],
+          "fixed1": 8.98,
+          "fixed3": 13.2
+        },
+        "G12": {
+          "variable": [
+            0.2758,
+            0.0524
+          ],
+          "fixed1": 8.98,
+          "fixed3": 13.2
+        },
+        "G12w": {
+          "variable": [
+            0.3217,
+            0.0491
+          ],
+          "fixed1": 8.98,
+          "fixed3": 13.2
+        },
+        "G13": {
+          "variable": [
+            0.2083,
+            0.3734,
+            0.0386
+          ],
+          "fixed1": 8.98,
+          "fixed3": 13.2
+        }
+      }
+    },
+    "energa": {
+      "name": "Energa-Operator",
+      "region": "Północna i środkowa Polska (m.in. Gdańsk, Olsztyn, Toruń, Płock, Kalisz, Koszalin)",
+      "defaultSeller": "energaObrot",
+      "vat": false,
+      "source": "Taryfa Energa-Operator na 2027 r., pkt 8.1 (Biuletyn Branżowy URE – Energia elektryczna z 17.12.2026, nr 222) – stawki netto",
+      "quality": 0.0358,
+      "tariffs": {
+        "G11": {
+          "variable": [
+            0.3422
+          ],
+          "fixed1": 8.53,
+          "fixed3": 12.47
+        },
+        "G12": {
+          "variable": [
+            0.3775,
+            0.0812
+          ],
+          "fixed1": 15.05,
+          "fixed3": 20.87
+        },
+        "G12w": {
+          "variable": [
+            0.3944,
+            0.0836
+          ],
+          "fixed1": 15.05,
+          "fixed3": 20.87
+        },
+        "G12r": {
+          "variable": [
+            0.3574,
+            0.0866
+          ],
+          "fixed1": 15.05,
+          "fixed3": 20.87
+        }
+      }
+    },
+    "enea": {
+      "name": "Enea Operator",
+      "region": "Zachodnia i północno-zachodnia Polska (m.in. Poznań, Szczecin, Bydgoszcz, Zielona Góra, Gorzów)",
+      "defaultSeller": "enea",
+      "vat": false,
+      "source": "Taryfa Enea Operator na 2027 r., pkt 7.1 i 7.2 (Biuletyn Branżowy URE – Energia elektryczna z 17.12.2026, nr 223) – stawki netto",
+      "quality": 0.0358,
+      "tariffs": {
+        "G11": {
+          "variable": [
+            0.2406
+          ],
+          "fixed1": 9.06,
+          "fixed3": 11.96
+        },
+        "G12": {
+          "variable": [
+            0.2723,
+            0.0895
+          ],
+          "fixed1": 11.16,
+          "fixed3": 16.03
+        },
+        "G12w": {
+          "variable": [
+            0.2647,
+            0.0797
+          ],
+          "fixed1": 18.28,
+          "fixed3": 27.48
+        }
+      }
+    },
+    "stoen": {
+      "name": "Stoen Operator",
+      "region": "Warszawa",
+      "defaultSeller": "eon",
+      "vat": false,
+      "source": "Taryfa Stoen Operator na 2027 r., pkt 7.4, 7.5 i 7.7 (Biuletyn Branżowy URE – Energia elektryczna z 17.12.2026, nr 224) – stawki netto",
+      "quality": 0.0358,
+      "tariffs": {
+        "G11": {
+          "variable": [
+            0.228
+          ],
+          "fixed1": 12.08,
+          "fixed3": 19.54
+        },
+        "G12": {
+          "variable": [
+            0.2438,
+            0.0532
+          ],
+          "fixed1": 12.08,
+          "fixed3": 19.54
+        },
+        "G12w": {
+          "variable": [
+            0.257,
+            0.1079
+          ],
+          "fixed1": 12.08,
+          "fixed3": 19.54
+        }
+      }
+    }
+  },
+  "SELLERS": {
+    "pgeObrot": {
+      "name": "PGE Obrót (taryfa URE)",
+      "source": "Decyzja Prezesa URE z 17.12.2026 zatwierdzająca taryfę na 2027 r. (ceny i opłata abonamentowa bez zmian)",
+      "tradeFee": 0,
+      "subscription": [
+        4.59,
+        6.88
+      ],
+      "prices": {
+        "G11": [
+          0.4982
+        ],
+        "G12": [
+          0.5656,
+          0.3718
+        ],
+        "G12w": [
+          0.5821,
+          0.4235
+        ],
+        "G12n": [
+          0.5511,
+          0.3912
+        ]
+      }
+    },
+    "tauronSprzedaz": {
+      "name": "TAURON Sprzedaż (taryfa URE)",
+      "source": "Decyzja Prezesa URE z 17.12.2026 zatwierdzająca taryfę na 2027 r. (ceny i opłata abonamentowa bez zmian)",
+      "tradeFee": 0,
+      "subscription": [
+        4.74,
+        7.07
+      ],
+      "prices": {
+        "G11": [
+          0.497
+        ],
+        "G12": [
+          0.543,
+          0.413
+        ],
+        "G12w": [
+          0.622,
+          0.413
+        ],
+        "G13": [
+          0.4668,
+          0.778,
+          0.421
+        ]
+      }
+    },
+    "energaObrot": {
+      "name": "Energa-Obrót (taryfa URE)",
+      "source": "Decyzja Prezesa URE z 17.12.2025 (Biuletyn nr 270) i z 17.11.2026. Taryfa na 2027 r. czeka na zatwierdzenie przez URE: do tego czasu obowiązują te stawki.",
+      "tradeFee": 0,
+      "subscription": [
+        5.32,
+        7.98
+      ],
+      "prices": {
+        "G11": [
+          0.4968
+        ],
+        "G12": [
+          0.5789,
+          0.3753
+        ],
+        "G12w": [
+          0.6057,
+          0.394
+        ],
+        "G12r": [
+          0.6667,
+          0.3017
+        ]
+      },
+      "pending": true
+    },
+    "enea": {
+      "name": "Enea (taryfa URE)",
+      "source": "Taryfa Enea dla grupy G od 01.01.2026 i decyzja Prezesa URE z 17.11.2026. Taryfa na 2027 r. czeka na zatwierdzenie przez URE: do tego czasu obowiązują te stawki.",
+      "tradeFee": 0,
+      "subscription": [
+        5.3,
+        7.94
+      ],
+      "prices": {
+        "G11": [
+          0.498
+        ],
+        "G12": [
+          0.5779,
+          0.3369
+        ],
+        "G12w": [
+          0.6518,
+          0.3465
+        ]
+      },
+      "pending": true
+    },
+    "eon": {
+      "name": "E.ON Polska (taryfa własna)",
+      "source": "Taryfa E.ON nie jest zatwierdzana przez URE. Cena G11 i opłata handlowa wg zestawień porównywarek; ceny G12/G12w do uzupełnienia z umowy.",
+      "incomplete": true,
+      "exciseIncluded": true,
+      "tradeFee": 13.23,
+      "subscription": [
+        0,
+        0
+      ],
+      "prices": {
+        "G11": [
+          0.5
+        ],
+        "G12": [
+          0.5,
+          0.5
+        ],
+        "G12w": [
+          0.5,
+          0.5
+        ]
+      }
+    }
+  },
+  "YEAR": 2027
+}

@@ -400,3 +400,13 @@ tr.minus td { color: var(--night-ink); }
 .prose li::marker { color: var(--night); }
 .prose .table-scroll { margin: 10px 0 14px; }
 .big-link { font-size: clamp(22px, 3.4vw, 30px); font-weight: 800; letter-spacing: -0.02em; }
+
+/* ---------------------------------------------------------------- year switch (2027 | 2026) */
+.year-switch { background: var(--sheet); display: inline-flex; align-items: center; gap: 4px; margin-top: 16px; padding: 4px; border: 1px solid var(--line, #d9dfe3); border-radius: 999px; font-size: 14.5px; }
+.year-switch:empty { display: none; }
+.year-switch-label { color: var(--muted); padding: 0 8px 0 10px; }
+.year-opt { padding: 5px 14px; border-radius: 999px; text-decoration: none; color: inherit; font-weight: 600; }
+a.year-opt:hover { background: var(--accent-soft); color: var(--text); }
+.year-opt[aria-current] { background: var(--accent); color: #fff; }
+.result-main .year-diff { margin-top: 6px; }
+.result-main .year-diff b { color: #fff; }

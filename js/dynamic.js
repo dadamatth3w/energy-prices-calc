@@ -3,7 +3,7 @@
 // Pure functions except loadPrices(), which fetches the static JSON once.
 
 import { computeBill, defaultRates, availableTariffs } from "./calc.js";
-import { NATIONAL, VAT, DISTRIBUTORS } from "./data/tariffs-2026.js";
+import { NATIONAL, VAT, DISTRIBUTORS } from "./data/tariffs.js";
 import { splitByZones, calendarAt, HOURS } from "./simulate.js";
 
 let pricesPromise;

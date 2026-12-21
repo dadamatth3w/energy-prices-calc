@@ -1,4 +1,4 @@
-import { DISTRIBUTORS, SELLERS, TARIFFS, PROFILES, YEAR_LABEL } from "./data/tariffs-2026.js";
+import { DISTRIBUTORS, SELLERS, TARIFFS, PROFILES, YEAR_LABEL, YEAR, OTHER_YEAR, loadYear, withYear, renderYearSwitch } from "./data/tariffs.js";
 import { availableTariffs, defaultRates, computeBill, computeWithoutSolar, compareTariffs, splitByShares } from "./calc.js";
 import { renderMeter } from "./meter.js";
 
@@ -176,9 +176,32 @@ function render() {
   }
   $("r-table").innerHTML = `<tbody>${rows.join("")}</tbody>`;
 
+  renderYearDiff(s, bill);
   renderPv(s, bill);
   renderCompare(s);
   syncUrl();
+}
+
+// Same household on the other year's tariffs (2027 vs 2026). Hidden when the visitor edited rates
+// or the other year has no such tariff. The other year's data loads in the background.
+let otherYear = null;
+loadYear(OTHER_YEAR).then((d) => { otherYear = d; render(); }).catch(() => {});
+function renderYearDiff(s, bill) {
+  const el = $("r-vs");
+  const r = otherYear && !ratesEdited && $("seller").value !== CUSTOM ? defaultRates(s.dsoKey, s.sellerKey, s.tariff, otherYear) : null;
+  el.hidden = !r || !bill.drawnTotal;
+  if (el.hidden) return;
+  const other = computeBill({ ...s.base, drawn: s.drawn, rates: r, national: otherYear.NATIONAL });
+  // Positive = this year is more expensive than the year it is compared with.
+  const diff = bill.toPay - other.toPay;
+  const later = YEAR > OTHER_YEAR;
+  const change = later ? diff : -diff; // change from the earlier year to the later one
+  const pct = Math.abs(change) / (later ? other.toPay : bill.toPay) * 100;
+  const what = Math.abs(change) < 1 ? "bez zmian"
+    : `${change < 0 ? "taniej" : "drożej"} o ${pln.format(Math.abs(change))} rocznie (${pct.toFixed(1).replace(".", ",")}%)`;
+  el.innerHTML = later
+    ? `W porównaniu z ${OTHER_YEAR} r.: <b>${what}</b>`
+    : `W ${OTHER_YEAR} r. ten sam rachunek: <b>${what}</b>`;
 }
 
 function renderPv(s, bill) {
@@ -253,7 +276,7 @@ function syncUrl() {
   q.set("rceCoef", $("rceCoef").checked ? "1" : "0");
   q.set("z", [...$("zones-inputs").querySelectorAll("input")].map((i) => i.value).join("-"));
   if (ratesEdited) q.set("r", JSON.stringify(rates));
-  history.replaceState(null, "", `?${q}`);
+  history.replaceState(null, "", `?${withYear(q)}`);
 }
 
 function restoreFromUrl() {
@@ -332,3 +355,4 @@ function init() {
 }
 
 init();
+renderYearSwitch();

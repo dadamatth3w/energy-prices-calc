@@ -1,4 +1,5 @@
-"""Generate static SEO pages for every distributor and tariff from js/data/tariffs-2026.json.
+"""Generate static SEO pages for every distributor and tariff from js/data/tariffs-2027.json
+(and compare them with js/data/tariffs-2026.json).
 
 Output:
   taryfy/index.html               hub with all distributors
@@ -17,11 +18,13 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = json.loads((ROOT / "js" / "data" / "tariffs-2026.json").read_text(encoding="utf-8"))
+YEAR = "2027"
+PREV_YEAR = "2026"  # the year the pages compare against
+DATA = json.loads((ROOT / "js" / "data" / f"tariffs-{YEAR}.json").read_text(encoding="utf-8"))
+PREV = json.loads((ROOT / "js" / "data" / f"tariffs-{PREV_YEAR}.json").read_text(encoding="utf-8"))
 OUT = ROOT / "taryfy"
 VAT = DATA["VAT"]
 NAT = DATA["NATIONAL"]
-YEAR = "2026"
 EXAMPLE_KWH = 2500
 EXAMPLE_PHASES = 3
 TABLE_KWH = [1500, 2500, 4000, 6000]
@@ -62,17 +65,18 @@ def net(v, is_gross):
     return v / (1 + VAT) if is_gross else v
 
 
-def capacity_fee(kwh):
-    for band in NAT["capacityFeeBands"]:
+def capacity_fee(kwh, nat=NAT):
+    for band in nat["capacityFeeBands"]:
         if band["upTo"] is None or kwh <= band["upTo"]:
             return band["fee"]
 
 
-def rates(dso_key, tariff):
-    dso = DATA["DISTRIBUTORS"][dso_key]
-    seller = DATA["SELLERS"][dso["defaultSeller"]]
+def rates(dso_key, tariff, d=DATA):
+    """Default net rates; d=PREV gives the previous year's."""
+    dso = d["DISTRIBUTORS"][dso_key]
+    seller = d["SELLERS"][dso["defaultSeller"]]
     dt = dso["tariffs"][tariff]
-    excise = 0 if seller.get("exciseIncluded") else NAT["excisePerKwh"]
+    excise = 0 if seller.get("exciseIncluded") else d["NATIONAL"]["excisePerKwh"]
     return {
         "energy": [p + excise for p in seller["prices"][tariff]],
         "distVariable": [net(v, dso["vat"]) for v in dt["variable"]],
@@ -84,14 +88,15 @@ def rates(dso_key, tariff):
     }
 
 
-def bill(dso_key, tariff, drawn, phases=EXAMPLE_PHASES):
-    r = rates(dso_key, tariff)
+def bill(dso_key, tariff, drawn, phases=EXAMPLE_PHASES, d=DATA):
+    r = rates(dso_key, tariff, d)
+    nat = d["NATIONAL"]
     total = sum(drawn)
     parts = {
         "energy": sum(k * p for k, p in zip(drawn, r["energy"])),
         "networkVariable": sum(k * p for k, p in zip(drawn, r["distVariable"])),
-        "otherVariable": total * (r["quality"] + NAT["ozePerKwh"] + NAT["cogenerationPerKwh"]),
-        "fixed": 12 * (r["fixed3"] if phases == 3 else r["fixed1"]) + 12 * capacity_fee(total),
+        "otherVariable": total * (r["quality"] + nat["ozePerKwh"] + nat["cogenerationPerKwh"]),
+        "fixed": 12 * (r["fixed3"] if phases == 3 else r["fixed1"]) + 12 * capacity_fee(total, nat),
         "sellerFixed": 12 * (r["subscription"] + r["tradeFee"]),
     }
     total_net = sum(parts.values())
@@ -102,28 +107,34 @@ BUS = DATA["BUSINESS"]
 BUS_TARIFFS = list(BUS["tariffs"])
 
 
-def business_bill(dso_key, tariff, drawn, capacity_kwh, kw, prices, trade_fee, coefficient=1):
+def business_quality(dso_key, kw, d=DATA):
+    """Mirrors businessQuality() in js/calc.js."""
+    dso, bus = d["DISTRIBUTORS"][dso_key], d["BUSINESS"]
+    return bus["qualityAbove16kW"] if kw > 16 and bus.get("qualityAbove16kW") else net(dso["quality"], dso["vat"])
+
+
+def business_bill(dso_key, tariff, drawn, capacity_kwh, kw, prices, trade_fee, coefficient=1, d=DATA):
     """Mirrors computeBusinessBill() in js/calc.js. All NET."""
-    dso = DATA["DISTRIBUTORS"][dso_key]
-    r = BUS["distributors"][dso_key]["tariffs"][tariff]
+    bus, nat = d["BUSINESS"], d["NATIONAL"]
+    r = bus["distributors"][dso_key]["tariffs"][tariff]
     total = sum(drawn)
     parts = {
         "energy": sum(k * p for k, p in zip(drawn, prices)),
         "networkVariable": sum(k * v for k, v in zip(drawn, r["variable"])),
-        "otherVariable": total * (net(dso["quality"], dso["vat"]) + NAT["ozePerKwh"] + NAT["cogenerationPerKwh"]),
+        "otherVariable": total * (business_quality(dso_key, kw, d) + nat["ozePerKwh"] + nat["cogenerationPerKwh"]),
         "fixed": 12 * r["fixedPerKw"] * kw,
-        "capacity": capacity_kwh * BUS["capacityFeePerKwh"] * coefficient,
+        "capacity": capacity_kwh * bus["capacityFeePerKwh"] * coefficient,
         "sellerFixed": 12 * trade_fee,
     }
     return {"parts": parts, "totalNet": sum(parts.values())}
 
 
-def business_example(dso_key, tariff):
-    ex = BUS["example"]
+def business_example(dso_key, tariff, d=DATA):
+    ex = BUS["example"]  # same office in both years, so only the rates differ
     drawn = [ex["annualKwh"] * s for s in ex["shares"][tariff]]
     cap = ex["annualKwh"] * ex["capacityHoursShare"]
     prices = [ex["energyPrice"]] * len(drawn)
-    return drawn, cap, business_bill(dso_key, tariff, drawn, cap, ex["kw"], prices, ex["tradeFee"])
+    return drawn, cap, business_bill(dso_key, tariff, drawn, cap, ex["kw"], prices, ex["tradeFee"], d=d)
 
 
 def split(total, tariff, profile="standard"):
@@ -192,6 +203,9 @@ def published_tariffs(dso_key):
 
 def seller_note(dso_key):
     seller = DATA["SELLERS"][DATA["DISTRIBUTORS"][dso_key]["defaultSeller"]]
+    if seller.get("pending"):
+        return (f'<div class="callout callout-warn"><strong>Ceny energii {e(seller["name"])}:</strong> taryfa sprzedawcy na {YEAR} r. czeka na zatwierdzenie przez Prezesa URE. '
+                f'Do tego czasu obowiązują dotychczasowe ceny i to według nich liczymy rachunki. Stawki dystrybucyjne {YEAR} są już zatwierdzone.</div>')
     if not seller.get("incomplete"):
         return ""
     return f'<div class="callout callout-warn"><strong>Uwaga:</strong> {e(seller["name"])} nie publikuje taryfy zatwierdzanej przez URE. Cenę energii podajemy według zestawień ofert; przed decyzją sprawdź ją w swojej umowie lub cenniku sprzedawcy.</div>'
@@ -313,6 +327,51 @@ def calc_link(dso_key, tariff, kwh=EXAMPLE_KWH):
     return f"../?dso={dso_key}&seller={seller}&tariff={tariff}&profile=standard&months=12&total={kwh}&phases={EXAMPLE_PHASES}&mode=zones&prosumer=none&z={drawn}"
 
 
+def change(new, old, fmt):
+    """'+0,0123' / '−12 zł (−0,8%)' style difference, or 'bez zmian'."""
+    d = new - old
+    if abs(d) < 0.00005:
+        return "bez zmian"
+    sign = "+" if d > 0 else "−"
+    out = f"{sign}{fmt(abs(d))}"
+    return f"{out} ({sign}{abs(d) / old * 100:.1f}%)".replace(".", ",") if old and fmt is zl else out
+
+
+def cmp_row(label, old, new, fmt=rate):
+    return f"<tr><td>{label}</td><td>{fmt(old)}</td><td>{fmt(new)}</td><td>{change(new, old, fmt)}</td></tr>"
+
+
+def has_prev(dso_key, tariff):
+    dso = PREV["DISTRIBUTORS"].get(dso_key, {})
+    return tariff in dso.get("tariffs", {}) and tariff in PREV["SELLERS"][dso["defaultSeller"]]["prices"]
+
+
+def year_change_card(dso_key, tariff, b):
+    """Household: same consumption on last year's and this year's tariffs (gross)."""
+    if not has_prev(dso_key, tariff):
+        return ""
+    zones = DATA["TARIFFS"][tariff]["zones"]
+    drawn = split(EXAMPLE_KWH, tariff)
+    old_b = bill(dso_key, tariff, drawn, d=PREV)
+    r, o = rates(dso_key, tariff), rates(dso_key, tariff, PREV)
+    g = lambda x: x * (1 + VAT)
+    zone = lambda z: f" – {e(z.lower())}" if len(zones) > 1 else ""
+    rows = "".join(cmp_row(f"Energia{zone(z)} [zł/kWh]", g(o["energy"][i]), g(r["energy"][i])) for i, z in enumerate(zones))
+    rows += "".join(cmp_row(f"Dystrybucja zmienna{zone(z)} [zł/kWh]", g(o["distVariable"][i]), g(r["distVariable"][i])) for i, z in enumerate(zones))
+    rows += cmp_row("Opłata jakościowa [zł/kWh]", g(o["quality"]), g(r["quality"]))
+    rows += cmp_row("Opłaty OZE + kogeneracyjna [zł/kWh]", g(PREV["NATIONAL"]["ozePerKwh"] + PREV["NATIONAL"]["cogenerationPerKwh"]), g(NAT["ozePerKwh"] + NAT["cogenerationPerKwh"]))
+    rows += cmp_row("Opłata sieciowa stała, 3-fazowa [zł/mies.]", g(o["fixed3"]), g(r["fixed3"]), dec2)
+    rows += cmp_row(f"<b>Rachunek przy {EXAMPLE_KWH} kWh rocznie</b>", old_b["toPay"], b["toPay"], zl)
+    d = b["toPay"] - old_b["toPay"]
+    verdict = ("praktycznie tyle samo co" if abs(d) < 1 else f"o {zl(abs(d))} rocznie {'mniej' if d < 0 else 'więcej'} niż")
+    return f"""
+    <section class="card"><h2>{tariff} {e(short(dso_key))}: {YEAR} w porównaniu z {PREV_YEAR}</h2>
+      <p>Przy zużyciu {EXAMPLE_KWH} kWh rocznie zapłacisz w {YEAR} r. {verdict} w {PREV_YEAR} r. Kwoty brutto.</p>
+      <div class="table-scroll"><table class="compare rates-table"><thead><tr><th>Składnik</th><th>{PREV_YEAR}</th><th>{YEAR}</th><th>Zmiana</th></tr></thead><tbody>{rows}</tbody></table></div>
+      <p class="hint">Stawki {PREV_YEAR}: {e(PREV["DISTRIBUTORS"][dso_key]["source"])}.</p>
+    </section>"""
+
+
 def tariff_page(dso_key, tariff, site, examples):
     dso = DATA["DISTRIBUTORS"][dso_key]
     seller = DATA["SELLERS"][dso["defaultSeller"]]
@@ -365,6 +424,7 @@ def tariff_page(dso_key, tariff, site, examples):
       <div><span class="k-label">Średnio za 1 kWh</span><span class="k-val">{zl(per_kwh, 2)}</span></div>
     </div>
     <section class="card"><h2>Stawki {tariff} w {YEAR}</h2>{rates_table(dso_key, tariff)}</section>
+    {year_change_card(dso_key, tariff, b)}
     {be_html}
     <section class="card">
       <h2>Przykładowy rachunek: {EXAMPLE_KWH} kWh rocznie</h2>
@@ -410,13 +470,42 @@ def rates_gross_variable(dso_key, tariff):
     return [(a + b + r["quality"] + NAT["ozePerKwh"] + NAT["cogenerationPerKwh"]) * (1 + VAT) for a, b in zip(r["energy"], r["distVariable"])]
 
 
+def capacity_fee_txt(bus=None):
+    bus = bus or BUS
+    q = bus.get("capacityFeeQuarterly")
+    if not q:
+        return f"{rate(bus['capacityFeePerKwh'])} zł/kWh"
+    return " / ".join(rate(v) for v in q) + f" zł/kWh w kolejnych kwartałach (średnio {rate(bus['capacityFeePerKwh'])})"
+
+
+def business_change_card(dso_key, tariff, total):
+    """Business: the same example office on last year's and this year's tariffs (net)."""
+    r = BUS["distributors"][dso_key]["tariffs"][tariff]
+    o = PREV["BUSINESS"]["distributors"][dso_key]["tariffs"][tariff]
+    zones = BUS["tariffs"][tariff]["zones"]
+    kw = BUS["example"]["kw"]
+    old_total = business_example(dso_key, tariff, PREV)[2]["totalNet"]
+    zone = lambda z: f" – {e(z.lower())}" if len(zones) > 1 else ""
+    rows = "".join(cmp_row(f"Dystrybucja zmienna{zone(z)} [zł/kWh]", o["variable"][i], r["variable"][i]) for i, z in enumerate(zones))
+    rows += cmp_row("Opłata stała [zł/kW/mies.]", o["fixedPerKw"], r["fixedPerKw"], dec2)
+    rows += cmp_row("Opłata jakościowa (do 16 kW) [zł/kWh]", business_quality(dso_key, kw, PREV), business_quality(dso_key, kw))
+    rows += cmp_row("Opłaty OZE + kogeneracyjna [zł/kWh]", PREV["NATIONAL"]["ozePerKwh"] + PREV["NATIONAL"]["cogenerationPerKwh"], NAT["ozePerKwh"] + NAT["cogenerationPerKwh"])
+    rows += cmp_row("Opłata mocowa, średnio [zł/kWh]", PREV["BUSINESS"]["capacityFeePerKwh"], BUS["capacityFeePerKwh"])
+    rows += cmp_row(f"<b>Przykładowe biuro, rocznie netto</b>", old_total, total, zl)
+    return f"""
+    <section class="card"><h2>{tariff} {e(short(dso_key))}: {YEAR} w porównaniu z {PREV_YEAR}</h2>
+      <div class="table-scroll"><table class="compare rates-table"><thead><tr><th>Składnik (netto)</th><th>{PREV_YEAR}</th><th>{YEAR}</th><th>Zmiana</th></tr></thead><tbody>{rows}</tbody></table></div>
+      <p class="hint">Przy tej samej cenie energii ({dec2(BUS["example"]["energyPrice"])} zł/kWh). Stawki {PREV_YEAR}: {e(PREV["BUSINESS"]["distributors"][dso_key]["source"])}.</p>
+    </section>"""
+
+
 def business_tariff_page(dso_key, tariff, site, examples):
     dso = DATA["DISTRIBUTORS"][dso_key]
     meta = BUS["tariffs"][tariff]
     zones = meta["zones"]
     r = BUS["distributors"][dso_key]["tariffs"][tariff]
     ex = BUS["example"]
-    q = net(dso["quality"], dso["vat"])
+    q = business_quality(dso_key, BUS["example"]["kw"])
     drawn, cap, b = business_example(dso_key, tariff)
     examples.append({"kind": "business", "dso": dso_key, "tariff": tariff, "drawn": drawn, "capacityKwh": cap,
                      "kw": ex["kw"], "energyPrice": ex["energyPrice"], "tradeFee": ex["tradeFee"], "totalNet": b["totalNet"]})
@@ -447,12 +536,12 @@ def business_tariff_page(dso_key, tariff, site, examples):
     <section class="card"><h2>Stawki {tariff} w {YEAR} (netto)</h2>
       <div class="table-scroll"><table class="compare rates-table"><tbody>
         {rate_rows}
-        <tr><td>Opłata jakościowa</td><td>{rate(q)} zł/kWh</td></tr>
+        <tr><td>Opłata jakościowa{" (moc umowna do 16 kW)" if BUS.get("qualityAbove16kW") else ""}</td><td>{rate(q)} zł/kWh</td></tr>
         <tr><td>Opłata OZE + kogeneracyjna</td><td>{rate(NAT["ozePerKwh"] + NAT["cogenerationPerKwh"])} zł/kWh</td></tr>
-        <tr><td>Opłata mocowa (energia pobrana w dni robocze 7:00–22:00)</td><td>{rate(BUS["capacityFeePerKwh"])} zł/kWh</td></tr>
+        <tr><td>Opłata mocowa (energia pobrana w dni robocze 7:00–22:00)</td><td>{capacity_fee_txt()}</td></tr>
         <tr><td>Składnik stały stawki sieciowej</td><td>{dec2(r["fixedPerKw"])} zł/kW mocy umownej/mies.</td></tr>
       </tbody></table></div>
-      <p class="hint">Źródło: {e(BUS["distributors"][dso_key]["source"])}. Opłata mocowa: współczynnik 1 przy mocy umownej do 16 kW. Cena energii zależy od umowy ze sprzedawcą (dla firm nie ma taryfy URE).</p>
+      <p class="hint">Źródło: {e(BUS["distributors"][dso_key]["source"])}. Opłata mocowa: współczynnik 1 przy mocy umownej do 16 kW.{" Przy mocy umownej powyżej 16 kW opłata jakościowa zależy od strefy czasowej PSE: " + " / ".join(rate(v) for v in BUS["qualityAbove16kWZones"]) + " zł/kWh (kalkulator przyjmuje środkową)." if BUS.get("qualityAbove16kW") else ""} Cena energii zależy od umowy ze sprzedawcą (dla firm nie ma taryfy URE).</p>
     </section>
     <section class="card">
       <h2>Przykład: {e(ex["label"])}, {ex["annualKwh"]:,} kWh rocznie</h2>
@@ -460,6 +549,7 @@ def business_tariff_page(dso_key, tariff, site, examples):
       <table class="compare breakdown"><tbody>{breakdown}<tr class="sum"><td>Razem netto</td><td>{zl(total)}</td><td></td></tr></tbody></table>
       <a class="btn cta-btn" href="{e(calc)}">Policz dla swojej firmy</a>
     </section>
+    {business_change_card(dso_key, tariff, total)}
     <section class="card">
       <h2>{e(short(dso_key))}: C11, C12a czy C12b dla tego przykładu?</h2>
       <table class="compare"><thead><tr><th>Taryfa</th><th>Rocznie netto</th><th>Miesięcznie</th></tr></thead><tbody>{compare}</tbody></table>
@@ -475,7 +565,7 @@ def business_tariff_page(dso_key, tariff, site, examples):
     faq = [(f"Ile kosztuje dystrybucja w taryfie {tariff} {short(dso_key)} w {YEAR}?",
             f"Opłata sieciowa zmienna to {var_txt} zł/kWh netto, a stała {dec2(r['fixedPerKw'])} zł za każdy kW mocy umownej miesięcznie. Do tego opłata jakościowa, OZE, kogeneracyjna i mocowa."),
            ("Jak liczona jest opłata mocowa dla firm?",
-            f"W {YEAR} r. to {rate(BUS['capacityFeePerKwh'])} zł netto za kWh pobraną w dni robocze między 7:00 a 22:00, ze współczynnikiem 1 przy mocy umownej do 16 kW."),
+            f"W {YEAR} r. to {capacity_fee_txt()} netto za kWh pobraną w dni robocze między 7:00 a 22:00, ze współczynnikiem 1 przy mocy umownej do 16 kW. W {PREV_YEAR} r. było to {capacity_fee_txt(PREV['BUSINESS'])}."),
            (f"Ile kosztuje 1 kWh prądu w firmie w taryfie {tariff}?",
             f"W przykładzie biura ({ex['annualKwh']} kWh rocznie, {ex['kw']} kW) średni koszt to {zl(total / ex['annualKwh'], 2)} netto za kWh ze wszystkimi opłatami, przy cenie energii {dec2(ex['energyPrice'])} zł/kWh.")]
     crumbs = [("Strona główna", ""), (f"Taryfy {YEAR}", "taryfy/"), (dso["name"], f"taryfy/{dso_key}"), (tariff, f"taryfy/{dso_key}-{tariff.lower()}")]

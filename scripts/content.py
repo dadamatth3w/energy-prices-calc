@@ -1,6 +1,7 @@
 """Trust pages and guides, generated with the same template and data as the tariff pages.
 
-Every number in the guides is computed from js/data/tariffs-2026.json and
+Every number in the guides is computed from js/data/tariffs-2027.json (and tariffs-2026.json
+for year-on-year comparisons) and
 js/data/prices-hourly.json, so regenerating after a data update keeps them correct.
 Called from build_pages.py; returns (url_path, file_path, html) tuples.
 """
@@ -266,33 +267,66 @@ def guide_dynamic(site):
 
 
 def guide_2027(site):
-    g11 = DATA["SELLERS"]["pgeObrot"]["prices"]["G11"][0]
-    scenario = 0.5512   # TGE BASE Y-27 quoted by netto-brutto.eu, zł/kWh
-    kwh = 2500
-    delta = (scenario - g11) * kwh * (1 + VAT)
+    """Ceny prądu 2027: what changed against 2026, computed from both data files."""
+    P, Y = bp.PREV_YEAR, bp.YEAR
+    PN, BP = bp.PREV["NATIONAL"], bp.PREV["BUSINESS"]
+    kwh = bp.EXAMPLE_KWH
+    rows, changes = "", []
+    for k, d in DATA["DISTRIBUTORS"].items():
+        cells = ""
+        for t in ("G11", "G12"):
+            if t not in bp.published_tariffs(k) or not bp.has_prev(k, t):
+                cells += "<td>–</td><td>–</td>"
+                continue
+            drawn = bp.split(kwh, t)
+            new, old = bp.bill(k, t, drawn)["toPay"], bp.bill(k, t, drawn, d=bp.PREV)["toPay"]
+            if t == "G11":
+                changes.append(new - old)
+            cells += f'<td><a href="/taryfy/{bp.slug(k, t)}">{zl(new)}</a></td><td>{bp.change(new, old, zl)}</td>'
+        seller = DATA["SELLERS"][d["defaultSeller"]]
+        rows += f'<tr><td>{e(bp.short(k))}<br><span class="hint">{e(seller["name"].split(" (")[0])}</span></td>{cells}</tr>'
+    lo, hi = min(changes), max(changes)
+    span = lambda x: ("−" if x < 0 else "+") + zl(abs(x))
+    pending = [v["name"].split(" (")[0] for v in DATA["SELLERS"].values() if v.get("pending")]
+    quarters = DATA["BUSINESS"]["capacityFeeQuarterly"]
     path = "poradniki/ceny-pradu-2027"
-    title = "Ceny prądu 2027 – kiedy nowe taryfy URE i ile zapłacisz"
-    desc = "Nowe taryfy na prąd na 2027 r. URE zatwierdzi w drugiej połowie grudnia 2026. Co już wiadomo o opłatach i ile może wzrosnąć rachunek."
+    title = f"Ceny prądu {Y}: nowe taryfy URE i porównanie z {P}"
+    desc = (f"URE zatwierdził taryfy na {Y} r. Rachunek w G11 przy {kwh} kWh zmienia się od {span(lo)} do {span(hi)} rocznie. "
+            f"Stawki dystrybucji, opłaty OZE, mocowa i jakościowa.")
     body = f"""
-    <section class="intro"><h1>Ceny prądu 2027: co już wiadomo</h1>
-      <p>Prezes URE zatwierdzi taryfy sprzedawców z urzędu na 2027 r. w drugiej połowie grudnia 2026 r. Ta strona zostanie zaktualizowana w dniu publikacji decyzji, a <a href="/">kalkulator</a> i <a href="/taryfy/">strony taryf</a> przejdą na stawki 2027.</p></section>
-    <section class="callout">Stan na {date.today():%d.%m.%Y}: <b>taryfy na 2027 r. nie są jeszcze zatwierdzone.</b> Poniżej wyłącznie informacje opublikowane do tej pory i przykładowy scenariusz.</section>
+    <section class="intro"><h1>Ceny prądu {Y}: co się zmienia od 1 stycznia</h1>
+      <p>17 grudnia 2026 r. Prezes URE zatwierdził taryfy na {Y} r. dla pięciu największych dystrybutorów (PGE, Tauron, Enea, Energa, Stoen) oraz dla sprzedawców z urzędu PGE Obrót i Tauron Sprzedaż. <a href="/">Kalkulator</a> i <a href="/taryfy/">strony taryf</a> liczą już według stawek {Y}.</p></section>
+    <section class="callout"><b>W skrócie:</b> ceny energii u PGE Obrót i Tauron Sprzedaż się nie zmieniają, dystrybucja w G11 tanieje średnio o 2,18%, a typowy rachunek domowy zmienia się o kilka złotych rocznie. Taryfy {" i ".join(e(n) for n in pending)} na {Y} r. URE jeszcze rozpatruje – do decyzji obowiązują ich dotychczasowe ceny.</section>
     <section class="card prose">
-      <h2>Co już wiadomo</h2>
+      <h2>Rachunek {Y} i {P} przy {kwh} kWh rocznie</h2>
+      <div class="table-scroll"><table class="compare compare-wrap">
+        <thead><tr><th>Dystrybutor / sprzedawca</th><th>G11 {Y}</th><th>zmiana</th><th>G12 {Y}</th><th>zmiana</th></tr></thead>
+        <tbody>{rows}</tbody></table></div>
+      <p class="hint">Kwoty brutto za rok, instalacja 3-fazowa, sprzedawca z urzędu, w G12 typowy podział zużycia na strefy. Zmiana względem stawek z grudnia {P} r.</p>
+      <h2>Opłaty w {Y} r.</h2>
+      <div class="table-scroll"><table class="compare">
+        <thead><tr><th>Opłata (netto)</th><th>{P}</th><th>{Y}</th></tr></thead>
+        <tbody>
+          <tr><td>OZE [zł/MWh]</td><td>{dec2(PN["ozePerKwh"] * 1000)}</td><td>{dec2(NAT["ozePerKwh"] * 1000)}</td></tr>
+          <tr><td>Kogeneracyjna [zł/MWh]</td><td>{dec2(PN["cogenerationPerKwh"] * 1000)}</td><td>{dec2(NAT["cogenerationPerKwh"] * 1000)}</td></tr>
+          <tr><td>Jakościowa, gospodarstwa domowe [zł/kWh]</td><td>{rate(bp.net(bp.PREV["DISTRIBUTORS"]["pge"]["quality"], bp.PREV["DISTRIBUTORS"]["pge"]["vat"]))}</td><td>{rate(bp.net(DATA["DISTRIBUTORS"]["pge"]["quality"], DATA["DISTRIBUTORS"]["pge"]["vat"]))}</td></tr>
+          <tr><td>Mocowa, gospodarstwa domowe [zł/mies.]</td><td>{" / ".join(dec2(b["fee"]) for b in PN["capacityFeeBands"])}</td><td>{" / ".join(dec2(b["fee"]) for b in NAT["capacityFeeBands"])}</td></tr>
+          <tr><td>Mocowa, firmy [zł/kWh w dni robocze 7–22]</td><td>{rate(BP["capacityFeePerKwh"])}</td><td>{" / ".join(rate(v) for v in quarters)}<br><span class="hint">I / II / III / IV kwartał</span></td></tr>
+        </tbody></table></div>
       <ul>
-        <li><b>Opłata mocowa</b> dla gospodarstw domowych ma w 2027 r. pozostać na poziomie 2026 r. (<a href="https://www.gramwzielone.pl/?p=20383977" rel="nofollow noopener" target="_blank">gramwzielone.pl</a>).</li>
-        <li><b>Opłata kogeneracyjna</b> ma wzrosnąć; projekt rozporządzenia zakłada ok. 3,41 zł/MWh netto wobec 3,00 zł/MWh w 2026 r. (<a href="https://www.gramwzielone.pl/?p=20386000" rel="nofollow noopener" target="_blank">gramwzielone.pl</a>).</li>
-        <li><b>Opłata OZE</b> ma według zapowiedzi spaść z 7,30 do ok. 6,40 zł/MWh netto.</li>
-        <li><b>Opłata abonamentowa</b> jest od grudnia 2026 r. pobierana przez sprzedawców (<a href="/poradniki/oplata-abonamentowa-za-prad">stawki</a>).</li>
-        <li>Na giełdzie kontrakt na energię na cały 2027 r. notowano ok. <b>551 zł/MWh</b>, około 11% powyżej średniej ceny w taryfach na 2026 r. (495,16 zł/MWh) (<a href="https://netto-brutto.eu/ceny-pradu-2027-taryfy-ure-druga-polowa-grudnia" rel="nofollow noopener" target="_blank">netto-brutto.eu</a>).</li>
+        <li><b>Ceny energii</b> – PGE Obrót i Tauron Sprzedaż zachowują ceny z {P} r. (średnio 495,16 zł/MWh netto) i dotychczasową opłatę abonamentową (<a href="/sprzedawcy/pge-obrot">PGE Obrót</a>, <a href="/sprzedawcy/tauron-sprzedaz">Tauron Sprzedaż</a>).</li>
+        <li><b>Dystrybucja</b> – stawki zmienne spadają, a opłaty stałe u części dystrybutorów rosną; dlatego przy małym zużyciu rachunek może wzrosnąć o kilka złotych, a przy dużym spaść.</li>
+        <li><b>Opłata mocowa dla firm</b> – zamiast jednej stawki są cztery kwartalne, wszystkie niższe niż w {P} r. (<a href="/kalkulator-pradu-dla-firm">kalkulator dla firm</a>).</li>
+        <li><b>Opłata jakościowa</b> – jedna stawka {rate(bp.net(DATA["DISTRIBUTORS"]["pge"]["quality"], False))} zł/kWh dla domów i firm do 16 kW; dla firm powyżej 16 kW zależy od strefy czasowej.</li>
       </ul>
-      <h2>Scenariusz: ile więcej zapłacisz?</h2>
-      <p>Gdyby cena energii w taryfie G11 wzrosła z {rate(g11)} zł/kWh netto (PGE Obrót, 2026) do poziomu notowań giełdowych ok. {rate(scenario)} zł/kWh, rachunek przy zużyciu {kwh} kWh rocznie wzrósłby o około <b>{zl(delta)} rocznie</b> ({zl(delta / 12)} miesięcznie) brutto. To ilustracja, nie prognoza: URE może zatwierdzić inne stawki, a zmienią się też opłaty dystrybucyjne.</p>
-      <p><a class="btn cta-btn" href="/">Policz swój rachunek na stawkach 2026</a></p>
+      <p class="hint">Źródła: <a href="https://www.ure.gov.pl/pl/urzad/informacje-ogolne/aktualnosci/13572,Prezes-Urzedu-Regulacji-Energetyki-zatwierdzila-taryfy-na-sprzedaz-przesyl-i-dys.html" rel="nofollow noopener" target="_blank">komunikat URE z 18.12.2026</a>; taryfy dystrybutorów i sprzedawców w Biuletynie Branżowym URE z 17.12.2026; Informacja Prezesa URE nr 51/2026 (opłata mocowa).</p>
+      <p><a class="btn cta-btn" href="/">Policz swój rachunek na stawkach {Y}</a></p>
     </section>"""
-    faq = [("Kiedy poznamy ceny prądu na 2027 rok?", "Prezes URE zatwierdza taryfy sprzedawców z urzędu i dystrybutorów zwykle w drugiej połowie grudnia; nowe stawki obowiązują od 1 stycznia."),
-           ("Czy prąd zdrożeje w 2027 roku?", f"Notowania giełdowe na 2027 r. były ok. 11% wyższe od średniej ceny w taryfach 2026. Przy wzroście ceny energii do tego poziomu rachunek za {kwh} kWh rocznie byłby wyższy o ok. {zl(delta)} brutto, ale ostateczne stawki zatwierdzi URE.")]
-    return guide(site, path, title, desc, body, faq, crumb="Ceny prądu 2027")
+    faq = [(f"Czy prąd zdrożeje w {Y} roku?",
+            f"Nie znacząco. Ceny energii u PGE Obrót i Tauron Sprzedaż zostają na poziomie {P} r., a dystrybucja w G11 tanieje średnio o 2,18%. Przy {kwh} kWh rocznie w G11 rachunek zmienia się od {span(lo)} do {span(hi)} rocznie, zależnie od dystrybutora."),
+           (f"Kiedy obowiązują nowe taryfy na prąd {Y}?", f"Od 1 stycznia {Y} r. Taryfy {' i '.join(pending)} na {Y} r. nie są jeszcze zatwierdzone; do decyzji URE obowiązują ich dotychczasowe ceny."),
+           (f"Ile wynosi opłata mocowa w {Y} roku?", f"Dla gospodarstw domowych bez zmian: {' / '.join(dec2(b['fee']) for b in NAT['capacityFeeBands'])} zł netto miesięcznie, zależnie od rocznego zużycia. Firmy płacą {' / '.join(rate(v) for v in quarters)} zł/kWh netto w kolejnych kwartałach.")]
+    return guide(site, path, title, desc, body, faq, crumb=f"Ceny prądu {Y}")
 
 
 def guide_business(site):
@@ -325,7 +359,7 @@ def guide_business(site):
       <p class="hint">* Biuro czynne pn–pt ok. 8–17, {ex["annualKwh"]} kWh rocznie, {ex["kw"]} kW, ta sama cena energii we wszystkich strefach.</p>
       <h2>Na co jeszcze zwrócić uwagę</h2>
       <ul>
-        <li><b>Opłata mocowa</b> – firmy płacą {rate(DATA["BUSINESS"]["capacityFeePerKwh"])} zł netto za każdą kWh pobraną w dni robocze 7:00–22:00. W biurze to zwykle 70–80% zużycia.</li>
+        <li><b>Opłata mocowa</b> – firmy płacą {bp.capacity_fee_txt()} netto za każdą kWh pobraną w dni robocze 7:00–22:00. W biurze to zwykle 70–80% zużycia.</li>
         <li><b>Moc umowna</b> – opłata stała jest liczona za każdy kW. Zbyt wysoka moc umowna to stały, niepotrzebny koszt.</li>
         <li><b>Cena energii</b> – dla firm nie ma taryfy zatwierdzanej przez URE. Jeśli Twoja umowa ma różne ceny w strefach, taryfa dwustrefowa może się opłacić bardziej niż w tabeli.</li>
       </ul>
@@ -333,7 +367,7 @@ def guide_business(site):
     </section>"""
     faq = [("Czy taryfa C11 jest najtańsza dla firmy?", "Dla firm pracujących w typowych godzinach dnia często tak, ale przy pracy wieczorami, w nocy lub w weekendy taryfa C12a lub C12b bywa tańsza. Najlepiej policzyć to dla własnego profilu pracy."),
            ("Jakie są godziny szczytu w taryfie C12a?", "Zwykle w dni robocze rano ok. 7–13 i wieczorem (zimą ok. 16–21, latem ok. 19–22). Dokładne godziny ustala dystrybutor."),
-           ("Ile wynosi opłata mocowa dla firm w 2026 roku?", f"{rate(DATA['BUSINESS']['capacityFeePerKwh'])} zł netto za kWh pobraną w dni robocze od 7:00 do 22:00, ze współczynnikiem 1 przy mocy umownej do 16 kW.")]
+           (f"Ile wynosi opłata mocowa dla firm w {bp.YEAR} roku?", f"{bp.capacity_fee_txt()} netto za kWh pobraną w dni robocze od 7:00 do 22:00, ze współczynnikiem 1 przy mocy umownej do 16 kW.")]
     return guide(site, path, title, desc, body, faq, crumb="C11 czy C12a / C12b")
 
 

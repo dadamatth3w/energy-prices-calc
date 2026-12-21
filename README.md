@@ -11,8 +11,10 @@ taryfa-dynamiczna.html        dynamic-price contract vs fixed tariff (phase 3)
 taryfy/                       GENERATED SEO pages: hub, one per distributor, one per distributor+tariff
 sitemap.xml, robots.txt       GENERATED
 css/style.css                 styles (light/dark)
-js/data/tariffs-2026.json     ALL tariff data. Single source of truth for the site and the generator.
-js/data/tariffs-2026.js       loader for the JSON (don't edit data here)
+js/data/tariffs-2027.json     ALL tariff data for 2027 (the default year). Single source of truth for the site and the generator.
+js/data/tariffs-2026.json     2026 data, kept for the year switch (?rok=2026) and the 2026 → 2027 comparisons
+js/data/tariffs.js            loader: picks the year from ?rok= (default = YEARS[0]), loadYear() for comparisons,
+                              renderYearSwitch() fills [data-year-switch] (don't edit data here)
 js/data/prices-hourly.json    GENERATED: 8760 hourly market prices (RCE, PSE), last 12 full months
 js/calc.js                    bill engine (no DOM)
 js/simulate.js                8760-hour PV / load / battery simulation (no DOM)
@@ -90,7 +92,23 @@ Live domain: **https://kalkulatorpradu.com** (Cloudflare, deployed from the `mai
 - Sellers marked `incomplete` (E.ON) get only a G11 page with a warning; their multi-zone prices are placeholders and are not published.
 - The generator re-implements the bill formula in Python; `scripts/examples.json` lets tests.html prove Python and JS agree to the grosz.
 
-## Data sources (2026)
+## Data sources (2027)
+All 2027 distribution rates are NET, read from the tariffs published in Biuletyn Branżowy URE – Energia elektryczna of 17.12.2026 (bip.ure.gov.pl, "Taryfy opublikowane w 2026 r."). PGE and Tauron decisions are scanned images; their tables were read from rendered pages.
+
+| Item | Source | Basis |
+|---|---|---|
+| PGE Dystrybucja | Taryfa 2027, pkt 7.4 (C1) and 7.9 (G) – Biuletyn nr 225 | net |
+| Tauron Dystrybucja | Taryfa 2027, pkt 7.1 | net |
+| Energa-Operator | Taryfa 2027, pkt 8.1 – Biuletyn nr 222 | net |
+| Enea Operator | Taryfa 2027, pkt 7.1 (C) and 7.2 (G) – Biuletyn nr 223 | net |
+| Stoen Operator | Taryfa 2027, pkt 7.4, 7.5, 7.7 – Biuletyn nr 224 (fixed charge cell merged across G11/G12/G12w) | net |
+| Quality rate | 0.0358 zł/kWh for G and C ≤16 kW (all five tariffs); C >16 kW by PSE time zone 0.0277 / 0.0371 / 0.0485 – the calculator uses the middle one | net |
+| OZE / cogeneration | 6.40 / 3.41 zł/MWh (URE announcement of 18.12.2026, distribution tariffs) | net |
+| Capacity fee | households unchanged (4.29 / 10.31 / 17.18 / 24.05 zł/month); business quarterly 0.1925 / 0.2141 / 0.1984 / 0.1950 zł/kWh (Informacja Prezesa URE 51/2026); `capacityFeePerKwh` 0.2000 = average weighted by 2027 working days per quarter (61/63/66/63) | net |
+| PGE Obrót, Tauron Sprzedaż | URE decisions of 17.12.2026 for 2027: energy prices and subscription fees unchanged | net, no excise |
+| Energa-Obrót, Enea | 2027 tariffs not yet approved (flag `pending`): the 2026 prices below still apply | net, no excise |
+
+### 2026 (tariffs-2026.json)
 | Item | Source | Basis |
 |---|---|---|
 | Tauron Dystrybucja | "Informacja o stawkach brutto… na rok 2026" (01.02–31.12.2026) | gross |
@@ -116,8 +134,9 @@ Live domain: **https://kalkulatorpradu.com** (Cloudflare, deployed from the `mai
 - Net-billing value of negative-price hours is taken as 0.
 
 ## Yearly update (mid-December, when URE approves new tariffs)
-1. Copy `js/data/tariffs-2026.json` to `tariffs-2027.json` and update it: `YEAR_LABEL`, `NATIONAL` (OZE 2027: 6.40 zł/MWh announced; cogeneration and capacity fee per URE/ME notices), each distributor from its "stawki brutto" sheet, each seller from its URE decision on bip.ure.gov.pl.
-2. Point the loader `js/data/tariffs-2026.js` (rename to -2027) and `scripts/build_pages.py` (`DATA` path, `YEAR`) at the new file.
-3. Refresh prices: `python scripts/fetch_prices.py` (takes the last 12 full months).
-4. Regenerate pages: `python scripts/build_pages.py --site-url https://kalkulatorpradu.com`.
-5. Open tests.html; update the hand-calculated expectations in the first block.
+1. Copy the newest `js/data/tariffs-<year>.json` to the next year and update it: `YEAR_LABEL`, `NATIONAL`, each distributor and its business rates from the tariff published in the URE bulletin, each seller from its URE decision on bip.ure.gov.pl. Mark sellers whose tariff is still pending with `"pending": true` (pages show a note).
+2. Put the new year first in `YEARS` in `js/data/tariffs.js` (keep the previous year as the second entry for the switch and comparisons) and set `YEAR` / `PREV_YEAR` in `scripts/build_pages.py`. Update the hard-coded year in the five hand-written pages (titles, headings, FAQ).
+3. When a pending seller is approved: update its prices/subscription, drop `pending`, regenerate.
+4. Refresh prices: `python scripts/fetch_prices.py` (takes the last 12 full months).
+5. Regenerate pages: `python scripts/build_pages.py --site-url https://kalkulatorpradu.com`.
+6. Open tests.html; update the hand-calculated expectations in the first block.

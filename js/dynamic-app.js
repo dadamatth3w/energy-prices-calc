@@ -1,4 +1,4 @@
-import { DISTRIBUTORS, TARIFFS, YEAR_LABEL, VAT } from "./data/tariffs-2026.js";
+import { DISTRIBUTORS, TARIFFS, YEAR_LABEL, VAT, withYear, renderYearSwitch } from "./data/tariffs.js";
 import { availableTariffs } from "./calc.js";
 import { loadProfile } from "./simulate.js";
 import { renderMeter } from "./meter.js";
@@ -118,7 +118,7 @@ function syncUrl() {
   for (const f of FIELDS) q.set(f, $(f).value);
   q.set("phases", radio("phases"));
   q.set("negZero", $("negZero").checked ? "1" : "0");
-  history.replaceState(null, "", `?${q}`);
+  history.replaceState(null, "", `?${withYear(q)}`);
 }
 function restore() {
   const q = new URLSearchParams(location.search);
@@ -154,3 +154,4 @@ async function init() {
 }
 
 init();
+renderYearSwitch();

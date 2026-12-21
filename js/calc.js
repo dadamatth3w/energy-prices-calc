@@ -2,15 +2,17 @@
 // All amounts are annual unless stated otherwise. Internally everything is net;
 // VAT is applied to the totals, which is how Polish bills are computed.
 
-import { VAT, NATIONAL, DISTRIBUTORS, SELLERS, PROFILES, SOLAR_ZONE_SHARE, TARIFFS, BUSINESS } from "./data/tariffs-2026.js";
+import { VAT, NATIONAL, DISTRIBUTORS, SELLERS, PROFILES, SOLAR_ZONE_SHARE, TARIFFS, BUSINESS } from "./data/tariffs.js";
 
 const net = (value, isGross) => (isGross ? value / (1 + VAT) : value);
 const sum = (arr) => arr.reduce((a, b) => a + b, 0);
 const round2 = (x) => Math.round(x * 100) / 100;
 
-export function capacityFeeMonthly(annualKwh) {
-  return NATIONAL.capacityFeeBands.find((b) => annualKwh <= b.upTo).fee;
+export function capacityFeeMonthly(annualKwh, national = NATIONAL) {
+  return national.capacityFeeBands.find((b) => annualKwh <= b.upTo).fee;
 }
+
+const CURRENT = { NATIONAL, DISTRIBUTORS, SELLERS };
 
 /** Tariffs available for a distributor, filtered to those its seller also prices. */
 export function availableTariffs(dsoKey, sellerKey) {
@@ -19,12 +21,16 @@ export function availableTariffs(dsoKey, sellerKey) {
   return Object.keys(dso.tariffs).filter((t) => seller.prices[t]);
 }
 
-/** Default rates (net) for a distributor + seller + tariff, ready to be overridden by the user. */
-export function defaultRates(dsoKey, sellerKey, tariff) {
-  const dso = DISTRIBUTORS[dsoKey];
-  const seller = SELLERS[sellerKey];
-  const dt = dso.tariffs[tariff];
-  const excise = seller.exciseIncluded ? 0 : NATIONAL.excisePerKwh;
+/**
+ * Default rates (net) for a distributor + seller + tariff, ready to be overridden by the user.
+ * Pass another year's data (from loadYear) as `d` to get that year's rates; null if it lacks the tariff.
+ */
+export function defaultRates(dsoKey, sellerKey, tariff, d = CURRENT) {
+  const dso = d.DISTRIBUTORS[dsoKey];
+  const seller = d.SELLERS[sellerKey];
+  const dt = dso?.tariffs[tariff];
+  if (!dt || !seller?.prices[tariff]) return null;
+  const excise = seller.exciseIncluded ? 0 : d.NATIONAL.excisePerKwh;
   return {
     energy: seller.prices[tariff].map((p) => p + excise), // incl. excise
     distVariable: dt.variable.map((v) => net(v, dso.vat)),
@@ -52,6 +58,7 @@ export function splitByShares(total, shares) {
  * @param {number}   p.nmRatio      net-metering ratio (0.8 or 0.7)
  * @param {number}   p.rce          average market price for net-billing, zł/MWh
  * @param {boolean}  p.rceCoef      apply the 1.23 coefficient to the deposit
+ * @param {object}   [p.national]   national charges of another year (default: this page's year)
  */
 export function computeBill(p) {
   const zones = p.drawn.length;
@@ -69,13 +76,14 @@ export function computeBill(p) {
   const billableTotal = sum(billable);
 
   const r = p.rates;
+  const nat = p.national ?? NATIONAL;
   const energy = sum(billable.map((kwh, i) => kwh * r.energy[i]));
   const networkVariable = sum(billable.map((kwh, i) => kwh * r.distVariable[i]));
   const quality = billableTotal * r.quality;
-  const oze = billableTotal * NATIONAL.ozePerKwh;
-  const cogeneration = billableTotal * NATIONAL.cogenerationPerKwh;
+  const oze = billableTotal * nat.ozePerKwh;
+  const cogeneration = billableTotal * nat.cogenerationPerKwh;
   const networkFixed = 12 * (p.phases === 3 ? r.fixed3 : r.fixed1);
-  const capacity = 12 * capacityFeeMonthly(drawnTotal);
+  const capacity = 12 * capacityFeeMonthly(drawnTotal, nat);
   const subscription = 12 * r.subscription[isProsumer ? 1 : 0];
   const tradeFee = 12 * r.tradeFee;
 
@@ -158,7 +166,7 @@ export function computeBusinessBill(p) {
   const dso = DISTRIBUTORS[p.dsoKey];
   const rates = BUSINESS.distributors[p.dsoKey].tariffs[p.tariff];
   const total = sum(p.drawn);
-  const quality = net(dso.quality, dso.vat);
+  const quality = businessQuality(p.dsoKey, p.kw);
   const parts = {
     energy: sum(p.drawn.map((kwh, i) => kwh * p.energyPrices[i])),
     networkVariable: sum(p.drawn.map((kwh, i) => kwh * rates.variable[i])),
@@ -173,6 +181,15 @@ export function computeBusinessBill(p) {
     monthlyNet: totalNet / 12,
     perKwhNet: total ? totalNet / total : 0,
   };
+}
+
+/**
+ * Quality rate for a business, net zł/kWh. Above 16 kW of contracted capacity some years
+ * (2027) have a different rate that depends on PSE time zones; we use its medium-price zone.
+ */
+export function businessQuality(dsoKey, kw) {
+  const dso = DISTRIBUTORS[dsoKey];
+  return kw > 16 && BUSINESS.qualityAbove16kW ? BUSINESS.qualityAbove16kW : net(dso.quality, dso.vat);
 }
 
 /** Energy prices for a tariff: per-zone prices if given for a 2-zone tariff, else one price for all zones. */

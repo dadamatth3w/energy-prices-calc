@@ -1,5 +1,5 @@
-import { DISTRIBUTORS, BUSINESS, VAT, NATIONAL, YEAR_LABEL } from "./data/tariffs-2026.js";
-import { computeBusinessBill, businessEnergyPrices, BUSINESS_TARIFFS } from "./calc.js";
+import { DISTRIBUTORS, BUSINESS, VAT, NATIONAL, YEAR_LABEL, withYear, renderYearSwitch } from "./data/tariffs.js";
+import { computeBusinessBill, businessEnergyPrices, businessQuality, BUSINESS_TARIFFS } from "./calc.js";
 import { loadProfile, splitByZones, capacityHoursKwh, BUSINESS_PROFILES } from "./simulate.js";
 import { renderMeter } from "./meter.js";
 
@@ -99,7 +99,7 @@ function render() {
 
 function renderRates(s) {
   const dso = DISTRIBUTORS[s.dsoKey];
-  const q = dso.vat ? dso.quality / (1 + VAT) : dso.quality;
+  const q = businessQuality(s.dsoKey, s.kw);
   const rows = BUSINESS_TARIFFS.map((t) => {
     const r = BUSINESS.distributors[s.dsoKey].tariffs[t];
     const zones = BUSINESS.tariffs[t].zones;
@@ -122,7 +122,7 @@ function syncUrl() {
   const q = new URLSearchParams();
   for (const f of FIELDS) q.set(f, $(f).value);
   q.set("zonal", $("zonal").checked ? "1" : "0");
-  history.replaceState(null, "", `?${q}`);
+  history.replaceState(null, "", `?${withYear(q)}`);
 }
 function restore() {
   const q = new URLSearchParams(location.search);
@@ -147,3 +147,4 @@ $("share").addEventListener("click", async () => {
   catch { $("share-msg").textContent = "Skopiuj adres z paska przeglądarki."; }
 });
 render();
+renderYearSwitch();

@@ -6,7 +6,7 @@
    2500
   ],
   "phases": 3,
-  "toPay": 3216.4476999999997
+  "toPay": 3212.9260499999996
  },
  {
   "dso": "pge",
@@ -16,7 +16,7 @@
    750.0
   ],
   "phases": 3,
-  "toPay": 3177.8822000000005
+  "toPay": 3186.4257000000002
  },
  {
   "dso": "pge",
@@ -26,7 +26,7 @@
    1125.0
   ],
   "phases": 3,
-  "toPay": 3102.02745
+  "toPay": 3114.19395
  },
  {
   "dso": "pge",
@@ -36,7 +36,7 @@
    750.0
   ],
   "phases": 3,
-  "toPay": 3008.94245
+  "toPay": 2991.6244500000003
  },
  {
   "kind": "business",
@@ -49,7 +49,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 13223.467317073171
+  "totalNet": 12978.1
  },
  {
   "kind": "business",
@@ -63,7 +63,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 13303.307317073171
+  "totalNet": 13306.18
  },
  {
   "kind": "business",
@@ -77,7 +77,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 13417.76731707317
+  "totalNet": 13418.0
  },
  {
   "dso": "tauron",
@@ -86,7 +86,7 @@
    2500
   ],
   "phases": 3,
-  "toPay": 2918.9317
+  "toPay": 2927.97195
  },
  {
   "dso": "tauron",
@@ -96,7 +96,7 @@
    750.0
   ],
   "phases": 3,
-  "toPay": 2845.6067000000003
+  "toPay": 2865.79545
  },
  {
   "dso": "tauron",
@@ -106,7 +106,7 @@
    1125.0
   ],
   "phases": 3,
-  "toPay": 2885.0654499999996
+  "toPay": 2909.46045
  },
  {
   "dso": "tauron",
@@ -117,7 +117,7 @@
    1375.0
   ],
   "phases": 3,
-  "toPay": 2657.64545
+  "toPay": 2678.3895749999997
  },
  {
   "kind": "business",
@@ -130,7 +130,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 12792.66731707317
+  "totalNet": 12942.9
  },
  {
   "kind": "business",
@@ -144,7 +144,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 12545.747317073172
+  "totalNet": 12693.7
  },
  {
   "kind": "business",
@@ -158,7 +158,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 12511.36731707317
+  "totalNet": 12701.0
  },
  {
   "dso": "energa",
@@ -167,7 +167,7 @@
    2500
   ],
   "phases": 3,
-  "toPay": 3254.3175
+  "toPay": 3251.70795
  },
  {
   "dso": "energa",
@@ -177,7 +177,7 @@
    750.0
   ],
   "phases": 3,
-  "toPay": 3274.839
+  "toPay": 3275.5391999999997
  },
  {
   "dso": "energa",
@@ -187,7 +187,7 @@
    1125.0
   ],
   "phases": 3,
-  "toPay": 3145.630125
+  "toPay": 3148.065075
  },
  {
   "dso": "energa",
@@ -197,7 +197,7 @@
    1000.0
   ],
   "phases": 3,
-  "toPay": 3159.6699999999996
+  "toPay": 3162.8404499999997
  },
  {
   "kind": "business",
@@ -210,7 +210,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 14977.667317073172
+  "totalNet": 14849.1
  },
  {
   "kind": "business",
@@ -224,7 +224,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 14148.42731707317
+  "totalNet": 14021.94
  },
  {
   "kind": "business",
@@ -238,7 +238,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 14330.667317073172
+  "totalNet": 14203.2
  },
  {
   "dso": "enea",
@@ -247,7 +247,7 @@
    2500
   ],
   "phases": 3,
-  "toPay": 2921.0523
+  "toPay": 2935.1551499999996
  },
  {
   "dso": "enea",
@@ -257,7 +257,7 @@
    750.0
   ],
   "phases": 3,
-  "toPay": 2932.8673
+  "toPay": 2947.44285
  },
  {
   "dso": "enea",
@@ -267,7 +267,7 @@
    1125.0
   ],
   "phases": 3,
-  "toPay": 3019.210925
+  "toPay": 3032.820225
  },
  {
   "kind": "business",
@@ -280,7 +280,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 13116.067317073172
+  "totalNet": 13022.5
  },
  {
   "kind": "business",
@@ -294,7 +294,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 12779.067317073172
+  "totalNet": 12686.5
  },
  {
   "kind": "business",
@@ -308,7 +308,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 12779.067317073172
+  "totalNet": 12686.5
  },
  {
   "dso": "stoen",
@@ -317,7 +317,7 @@
    2500
   ],
   "phases": 3,
-  "toPay": 3113.4743999999996
+  "toPay": 3116.1127500000002
  },
  {
   "kind": "business",
@@ -330,7 +330,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 13429.16
+  "totalNet": 13532.5
  },
  {
   "kind": "business",
@@ -344,7 +344,7 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 13157.84
+  "totalNet": 13255.02
  },
  {
   "kind": "business",
@@ -358,6 +358,6 @@
   "kw": 15,
   "energyPrice": 0.7,
   "tradeFee": 35,
-  "totalNet": 13426.86
+  "totalNet": 13530.3
  }
 ]

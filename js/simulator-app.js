@@ -1,4 +1,4 @@
-import { DISTRIBUTORS, TARIFFS, YEAR_LABEL } from "./data/tariffs-2026.js";
+import { DISTRIBUTORS, TARIFFS, YEAR_LABEL, withYear, renderYearSwitch } from "./data/tariffs.js";
 import { availableTariffs } from "./calc.js";
 import { analyse, suggestKwp, DEFAULTS } from "./economics.js";
 import { LEAD } from "./config.js";
@@ -181,7 +181,7 @@ function syncUrl() {
   q.set("orientation", radio("orientation"));
   q.set("rceCoef", $("rceCoef").checked ? "1" : "0");
   q.set("rceHourly", $("rceHourly").checked ? "1" : "0");
-  history.replaceState(null, "", `?${q}`);
+  history.replaceState(null, "", `?${withYear(q)}`);
 }
 function restore() {
   const q = new URLSearchParams(location.search);
@@ -226,3 +226,4 @@ function init() {
 }
 
 init();
+renderYearSwitch();

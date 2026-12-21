@@ -1,4 +1,4 @@
-import { DISTRIBUTORS, NATIONAL, VAT, YEAR_LABEL } from "./data/tariffs-2026.js";
+import { DISTRIBUTORS, NATIONAL, VAT, YEAR_LABEL, withYear, renderYearSwitch } from "./data/tariffs.js";
 import { defaultRates } from "./calc.js";
 import { renderMeter } from "./meter.js";
 
@@ -85,7 +85,7 @@ function render() {
     : `<tbody><tr><td>Zaznacz co najmniej jedno urządzenie.</td></tr></tbody>`;
 
   const annual = Math.round(kwh * 12);
-  $("full-bill").href = `./?dso=${$("dso").value}&tariff=G11&mode=profile&total=${annual}`;
+  $("full-bill").href = `./?${withYear(new URLSearchParams({ dso: $("dso").value, tariff: "G11", mode: "profile", total: annual }))}`;
   $("full-bill").textContent = annual ? `Policz pełny rachunek dla ${annual} kWh rocznie` : "Policz pełny rachunek";
 }
 
@@ -113,3 +113,4 @@ $("add").addEventListener("click", () => {
   render();
 });
 render();
+renderYearSwitch();

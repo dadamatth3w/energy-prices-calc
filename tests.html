@@ -6,8 +6,8 @@
 <h1>Calculation tests</h1>
 <pre id="out"></pre>
 <script type="module">
-import { computeBill, defaultRates, compareTariffs, capacityFeeMonthly, availableTariffs } from "./js/calc.js";
-import { DISTRIBUTORS, SELLERS } from "./js/data/tariffs-2026.js";
+import { computeBill, defaultRates, compareTariffs, capacityFeeMonthly, availableTariffs, businessQuality } from "./js/calc.js";
+import { DISTRIBUTORS, SELLERS, BUSINESS, YEAR, loadYear } from "./js/data/tariffs.js";
 
 const out = document.getElementById("out");
 let pass = 0, fail = 0;
@@ -18,31 +18,41 @@ function near(name, actual, expected, tol = 0.05) {
 }
 function truthy(name, cond) { cond ? pass++ : fail++; out.innerHTML += `<span class="${cond ? "ok" : "fail"}">${cond ? "PASS" : "FAIL"}</span> ${name}\n`; }
 
-// Expected values computed by hand from the tariff documents (see comments).
+// Expected values computed by hand from the tariff documents (see comments). They are for the
+// default year (2027); open tests.html without ?rok= or everything below fails on purpose.
+truthy(`Tests run on the default year (${YEAR})`, YEAR === 2027);
 const tauronG11 = defaultRates("tauron", "tauronSprzedaz", "G11");
 const base = { phases: 1, prosumer: "none", fed: 0, nmRatio: 0.8, rce: 280, rceCoef: true };
 
-// 1) Tauron G11, 2500 kWh, 1-phase, no PV.
-// energy 2500*(0.4970+0.005)=1255.00; network 2500*0.3031/1.23=616.06; quality 2500*0.0408/1.23=82.93
-// OZE 18.25; cogeneration 7.50; fixed 12*9.08/1.23=88.59; capacity 12*17.18=206.16; subscription 12*4.74=56.88
-// net 2331.37 -> gross 2867.58
+// 1) Tauron G11 2027, 2500 kWh, 1-phase, no PV. Tauron Dystrybucja 2027 rates are net (pkt 7.1).
+// energy 2500*(0.4970+0.005)=1255.00; network 2500*0.2360=590.00; quality 2500*0.0358=89.50
+// OZE 2500*0.0064=16.00; cogeneration 2500*0.00341=8.525; fixed 12*8.98=107.76; capacity 12*17.18=206.16; subscription 12*4.74=56.88
+// net 2329.825 -> gross 2865.685
 const b1 = computeBill({ ...base, drawn: [2500], rates: tauronG11 });
 near("Tauron G11 energy net", b1.detail.energy, 1255.00);
-near("Tauron G11 network variable net", b1.detail.networkVariable, 616.06);
-near("Tauron G11 total net", b1.totalNet, 2331.37, 0.1);
-near("Tauron G11 total gross", b1.toPay, 2867.58, 0.15);
+near("Tauron G11 network variable net", b1.detail.networkVariable, 590.00);
+near("Tauron G11 total net", b1.totalNet, 2329.825, 0.1);
+near("Tauron G11 total gross", b1.toPay, 2865.685, 0.15);
 
 // 2) Same, net-metering: fed 2000 * 0.8 = 1600 offset -> 900 kWh billable, prosumer subscription 7.07
-// energy 451.80; network 221.78; quality 29.85; OZE 6.57; cog 2.70; fixed 88.59; capacity 206.16; subs 84.84 -> net 1092.29
+// energy 451.80; network 212.40; quality 32.22; OZE 5.76; cog 3.069; fixed 107.76; capacity 206.16; subs 84.84 -> net 1104.009
 const b2 = computeBill({ ...base, prosumer: "netmetering", fed: 2000, drawn: [2500], rates: tauronG11 });
 near("Net-metering offset kWh", b2.offsetKwh, 1600, 0.001);
-near("Net-metering total gross", b2.toPay, 1092.29 * 1.23, 0.15);
+near("Net-metering total gross", b2.toPay, 1104.009 * 1.23, 0.15);
 
-// 3) Net-billing: fed 3000 at 280 zł/MWh * 1.23 = 1033.20 deposit, offsets energy gross (1543.65)
-// gross total = (2331.37 - 56.88 + 84.84) * 1.23 = 2901.98 ; to pay = 2901.98 - 1033.20 = 1868.78
+// 3) Net-billing: fed 3000 at 280 zł/MWh * 1.23 = 1033.20 deposit, offsets energy gross
+// gross total = (2329.825 - 56.88 + 84.84) * 1.23 = 2900.076 ; to pay = 2900.076 - 1033.20 = 1866.876
 const b3 = computeBill({ ...base, prosumer: "netbilling", fed: 3000, drawn: [2500], rates: tauronG11 });
 near("Net-billing deposit", b3.deposit, 1033.20, 0.01);
-near("Net-billing to pay", b3.toPay, 1868.78, 0.15);
+near("Net-billing to pay", b3.toPay, 1866.876, 0.15);
+
+// 3b) The same household on 2026 data (loaded on demand, as the calculator does for its year-on-year line).
+// 2026 Tauron rates were gross: network 2500*0.3031/1.23=616.06; quality 2500*0.0408/1.23=82.93;
+// OZE 18.25; cogeneration 7.50; fixed 12*9.08/1.23=88.59 -> net 2331.37 -> gross 2867.58
+const y26 = await loadYear(2026);
+const b26 = computeBill({ ...base, drawn: [2500], rates: defaultRates("tauron", "tauronSprzedaz", "G11", y26), national: y26.NATIONAL });
+near("2026 data: Tauron G11 total gross", b26.toPay, 2867.58, 0.15);
+truthy("Other year without the tariff gives no rates", defaultRates("tauron", "tauronSprzedaz", "G99", y26) === null);
 
 // 4) Deposit cannot exceed energy part
 const b4 = computeBill({ ...base, prosumer: "netbilling", fed: 20000, drawn: [2500], rates: tauronG11 });
@@ -50,7 +60,7 @@ near("Deposit capped at energy gross", b4.depositUsed, b4.gross.energy, 0.001);
 
 // 5) Stoen rates are net in the source (no VAT conversion)
 const st = defaultRates("stoen", "eon", "G11");
-near("Stoen G11 network rate stays net", st.distVariable[0], 0.2342, 0.00001);
+near("Stoen G11 network rate stays net", st.distVariable[0], 0.2280, 0.00001);
 truthy("E.ON price includes excise (no double excise)", Math.abs(st.energy[0] - 0.5) < 1e-9);
 
 // 6) Capacity fee bands
@@ -148,13 +158,18 @@ for (const ex of examples) {
 }
 
 // ---------- Business tariffs (hand-calculated) ----------
-// PGE C11, 10 000 kWh, 15 kW, 7 400 kWh in capacity hours, 0.70 zł/kWh, 35 zł fee:
-// energy 7000; network 10000*0.2568 = 2568; other 10000*(0.0408/1.23 + 0.0073 + 0.003) = 434.72;
-// fixed 12*6.54*15 = 1177.20; capacity 7400*0.2194 = 1623.56; fee 420 -> 13 223.48 net
+// PGE C11 2027, 10 000 kWh, 15 kW, 7 400 kWh in capacity hours, 0.70 zł/kWh, 35 zł fee:
+// energy 7000; network 10000*0.2506 = 2506; other 10000*(0.0358 + 0.0064 + 0.00341) = 456.10;
+// fixed 12*6.20*15 = 1116.00; capacity 7400*0.2000 = 1480.00; fee 420 -> 12 978.10 net
 const pb = computeBusinessBill({ dsoKey: "pge", tariff: "C11", drawn: [10000], capacityKwh: 7400, kw: 15, energyPrices: [0.70], tradeFee: 35, coefficient: 1 });
-near("Business PGE C11 total net", pb.totalNet, 13223.48, 0.05);
-near("Business capacity fee", pb.parts.capacity, 1623.56, 0.01);
-near("Business fixed charge scales with kW", computeBusinessBill({ dsoKey: "pge", tariff: "C11", drawn: [10000], capacityKwh: 7400, kw: 30, energyPrices: [0.70], tradeFee: 35, coefficient: 1 }).parts.fixed, 2354.40, 0.01);
+near("Business PGE C11 total net", pb.totalNet, 12978.10, 0.05);
+near("Business capacity fee", pb.parts.capacity, 1480.00, 0.01);
+near("Business fixed charge scales with kW", computeBusinessBill({ dsoKey: "pge", tariff: "C11", drawn: [10000], capacityKwh: 7400, kw: 30, energyPrices: [0.70], tradeFee: 35, coefficient: 1 }).parts.fixed, 2232.00, 0.01);
+// Quarterly capacity fee weighted by 2027 working days per quarter (61/63/66/63 of 253)
+const wd = [61, 63, 66, 63];
+near("Capacity fee = working-day weighted average of quarters", BUSINESS.capacityFeePerKwh,
+  BUSINESS.capacityFeeQuarterly.reduce((a, q, i) => a + q * wd[i], 0) / 253, 0.0001);
+truthy("Quality rate: 0.0358 up to 16 kW, PSE middle zone above", businessQuality("pge", 16) === 0.0358 && businessQuality("pge", 20) === 0.0371);
 const { splitByZones, capacityHoursKwh } = await import("./js/simulate.js");
 const office = loadProfile({ annualKwh: 10000, profile: "office" });
 near("Office profile sums to annual kWh", sumArr(office), 10000, 0.01);
