@@ -106,7 +106,8 @@ All 2027 distribution rates are NET, read from the tariffs published in Biuletyn
 | OZE / cogeneration | 6.40 / 3.41 zł/MWh (URE announcement of 18.12.2026, distribution tariffs) | net |
 | Capacity fee | households unchanged (4.29 / 10.31 / 17.18 / 24.05 zł/month); business quarterly 0.1925 / 0.2141 / 0.1984 / 0.1950 zł/kWh (Informacja Prezesa URE 51/2026); `capacityFeePerKwh` 0.2000 = average weighted by 2027 working days per quarter (61/63/66/63) | net |
 | PGE Obrót, Tauron Sprzedaż | URE decisions of 17.12.2026 for 2027: energy prices and subscription fees unchanged | net, no excise |
-| Energa-Obrót, Enea | 2027 tariffs not yet approved (flag `pending`): the 2026 prices below still apply | net, no excise |
+| Energa-Obrót | URE decision DRE.WRE.4211.62.2026.TG of 21.12.2026 (Biuletyn nr 236), pkt 5.1–5.2: energy prices and subscription fees unchanged | net, no excise |
+| Enea | 2027 tariff not yet approved (flag `pending`): the 2026 prices below still apply | net, no excise |
 
 ### 2026 (tariffs-2026.json)
 | Item | Source | Basis |

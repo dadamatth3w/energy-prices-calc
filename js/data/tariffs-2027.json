@@ -690,7 +690,7 @@
     },
     "energaObrot": {
       "name": "Energa-Obrót (taryfa URE)",
-      "source": "Decyzja Prezesa URE z 17.12.2025 (Biuletyn nr 270) i z 17.11.2026. Taryfa na 2027 r. czeka na zatwierdzenie przez URE: do tego czasu obowiązują te stawki.",
+      "source": "Decyzja Prezesa URE nr DRE.WRE.4211.62.2026.TG z 21.12.2026 zatwierdzająca taryfę na 2027 r. (Biuletyn Branżowy URE – Energia elektryczna nr 236), pkt 5.1 i 5.2 (ceny i opłata abonamentowa bez zmian)",
       "tradeFee": 0,
       "subscription": [
         5.32,
@@ -712,8 +712,7 @@
           0.6667,
           0.3017
         ]
-      },
-      "pending": true
+      }
     },
     "enea": {
       "name": "Enea (taryfa URE)",
